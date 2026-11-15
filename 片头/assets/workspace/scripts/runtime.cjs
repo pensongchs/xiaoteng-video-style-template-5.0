@@ -57,10 +57,10 @@ function npmCi(cwd, cache) {
   return run('npm', args, cwd, extra);
 }
 function dependencyStatus() {
-  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'))), missing = [];
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'))), lock=JSON.parse(fs.readFileSync(path.join(root,'package-lock.json'))),missing = [];
   for (const [name, expected] of Object.entries({...pkg.dependencies, ...pkg.devDependencies})) {
     try {
-      if (JSON.parse(fs.readFileSync(path.join(root, 'node_modules', name, 'package.json'))).version !== expected) missing.push(name);
+      if (JSON.parse(fs.readFileSync(path.join(root, 'node_modules', name, 'package.json'))).version !== (lock.packages?.['node_modules/'+name]?.version??expected)) missing.push(name);
     } catch {missing.push(name);}
   }
   if (!missing.length) {

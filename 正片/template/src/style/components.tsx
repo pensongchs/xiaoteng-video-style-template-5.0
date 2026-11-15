@@ -1,19 +1,47 @@
 import React from 'react';
-import {AbsoluteFill, Easing, Freeze, interpolateColors, Img, OffthreadVideo, interpolate, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
+import {AbsoluteFill, delayRender,continueRender,cancelRender,Easing, Freeze, interpolateColors, Img, OffthreadVideo, interpolate, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import type {Rect} from './grid.ts';
-import {COLOR, FONT, FROST, GLASS, glassEnter, steadySpring as spring, MIN_FONT, MOTION, RADIUS, SPRING, TYPE} from './tokens';
+import {PropertyArt, inferVisual} from './illustrations';
+import {PhotoCutout} from './PhotoCutout';
+import {GlassArrow} from './GlassArrow';
+import {connectionProgress} from './connections';
+import {COLOR, FONT, FROST, GLASS, glassEnter, steadySpring as spring, MIN_FONT, FOG, fogFill, type FogTone, MOTION, RADIUS, SPRING, TYPE} from './tokens';
 
 /** 暖雾磨砂入口。模糊只在这层，不作用到背景视频。旧 light/edge 接口仍可用。 */
-const softTint = (tint?: string) => tint?.replace(/rgba\(([^,]+),([^,]+),([^,]+),\s*([\d.]+)\)/g,
-  (_, r, g, b, a) => `rgba(${r},${g},${b},${Math.min(0.10, Number(a))})`);
-export const glassMat = (_mode: 'dark' | 'light' = 'dark', tint?: string, _edge?: string, soft = false): React.CSSProperties => ({
-  color: FROST.ink, textShadow: FROST.textShadow,
-  background: `${FROST.grain}, ${FROST.surfaceHighlight}, linear-gradient(165deg, ${softTint(tint) ?? FROST.tint.none}, rgba(0,0,0,0) 72%), ${soft ? FROST.fillSoft : FROST.fill}`,
-  backgroundSize: '80px 80px, auto, auto, auto',
-  backdropFilter: FROST.blur, WebkitBackdropFilter: FROST.blur,
-  border: `1.6px solid ${FROST.rim}`,
-  boxShadow: `inset 0 1.5px 0 ${FROST.top}, inset 0 -14px 20px ${FROST.bottom}, 0 0 0 1px ${FROST.mist}, ${FROST.shadow}`,
-});
+const toneOf = (tint?: string): FogTone => {
+  if (!tint || tint === FROST.tint.none) return 'paper';
+  for (const [alias, tone] of Object.entries({gold:'champ',coral:'clay',green:'tea',blue:'navy'})) if(tint === FROST.tint[alias as keyof typeof FROST.tint]) return tone as FogTone;
+  const m=tint.match(/rgba?\(([^)]+)\)/);if(!m)return 'paper';const [r,g,b]=m[1].split(',').map(Number);
+  return b>r*1.08?'navy':g>r*1.08?'tea':r>g*1.22&&g>b*1.25?'champ':r>g*1.12?'clay':'paper';
+};
+export const glassMat = (_mode: 'dark' | 'light' = 'dark', tint?: string, _edge?: string, soft = false): React.CSSProperties => {
+  const tone=toneOf(tint),palette=FOG[tone];
+  return {color:palette.ink,textShadow:'none',
+    background:`${FROST.grain}, linear-gradient(112deg,rgba(251,224,176,.08),transparent 25%,transparent 72%,rgba(224,192,149,.06)), ${FROST.surfaceHighlight}, linear-gradient(rgba(237,247,252,var(--glass-lift,0)),rgba(237,247,252,var(--glass-lift,0))), ${soft&&tone==='paper'?FROST.fillSoft:fogFill(tone)}`,
+    backgroundSize:'80px 80px, auto, auto, auto, auto',backdropFilter:FROST.blur,WebkitBackdropFilter:FROST.blur,
+    border:'1.4px solid rgba(226,245,255,0.66)',
+    boxShadow:`inset 0 1.5px 0 rgba(255,255,255,.83), inset 0 -1px 0 rgba(158,211,240,.38), -1px 0 0 rgba(245,211,153,.35), 1px 0 0 rgba(231,191,149,.24), ${FROST.shadow}`};
+};
+export const GlassEdge:React.FC<{radius?:number}> = ({radius=36}) => <div data-deco style={{position:'absolute',inset:0,borderRadius:radius,padding:1.5,pointerEvents:'none',background:'linear-gradient(128deg,rgba(240,252,255,.95),rgba(244,210,151,.62) 18%,rgba(243,252,255,.18) 42%,rgba(218,183,141,.38) 76%,rgba(250,228,184,.6))',WebkitMask:'linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0)',WebkitMaskComposite:'xor'}}/>;
+export const GlassSceneCtx=React.createContext<{bg:{src:string;video?:boolean;trim?:number;dark?:number};cam:{dirX:number;dirY:number;zoom:number;move?:number}}|null>(null);
+export const GlassUnderlay:React.FC<{r:Rect}> = ({r}) => {
+ const scene=React.useContext(GlassSceneCtx);if(!scene)return null;
+ return <div data-deco style={{position:'absolute',inset:0,overflow:'hidden',pointerEvents:'none'}}>
+  <div style={{position:'absolute',left:-r.x,top:-r.y,width:1920,height:1080,filter:'blur(34px)',transform:'scale(1.012)',transformOrigin:`${r.x+r.w/2}px ${r.y+r.h/2}px`}}>
+   <CamCtx.Provider value={scene.cam}><Backdrop src={scene.bg.src} video={scene.bg.video} dark={scene.bg.dark} trimStart={scene.bg.trim}/></CamCtx.Provider>
+  </div>
+ </div>;
+};
+export const ReadabilityCtx=React.createContext({bright:false});
+export const useOutsideText=():React.CSSProperties => React.useContext(ReadabilityCtx).bright
+ ? {color:'#18394C',textShadow:'0 1px 0 rgba(255,255,255,.7),0 3px 9px rgba(239,249,255,.42)',WebkitTextStroke:'.6px rgba(239,249,255,.45)',paintOrder:'stroke fill'}
+ : {color:'#FFF8EC',textShadow:'0 2px 4px rgba(15,38,54,.65),0 5px 16px rgba(15,38,54,.3)',WebkitTextStroke:'1px rgba(15,38,54,.4)',paintOrder:'stroke fill'};
+export const TextVeil:React.FC<{r:Rect}> = ({r}) => {
+ const {bright}=React.useContext(ReadabilityCtx);
+ return <div data-deco style={{position:'absolute',left:r.x-48,top:r.y-36,width:r.w+96,height:r.h+72,zIndex:-1,pointerEvents:'none',filter:'blur(20px)',background:bright
+  ?'radial-gradient(ellipse at 42% 50%,rgba(235,247,253,.65) 0%,rgba(235,247,253,.42) 48%,transparent 100%)'
+  :'radial-gradient(ellipse at 42% 50%,rgba(18,45,63,.42) 0%,rgba(18,45,63,.20) 50%,transparent 100%)'}}/>;
+};
 /** 兼容旧 useLiquid，现为单调入场；不拉伸、不压扁。 */
 export const useLiquid = (start: number, config: typeof SPRING.enter = SPRING.enter) => {
   const f = useCurrentFrame(); const {fps} = useVideoConfig();
@@ -24,8 +52,15 @@ export const bump = (_t: number) => 0;
 /** 兼容 API：新定版没有移动扫光条；面光已固定在 glassMat 内。 */
 export const Sheen: React.FC<{at: number; dur?: number; strength?: number}> = () => null;
 
-export const Fonts: React.FC = () => (
-  <style>{`
+export const Fonts:React.FC=()=>{
+ const [h]=React.useState(()=>delayRender('加载5.0定版字体'));
+ React.useEffect(()=>{Promise.all([
+  new FontFace('PuHui',`url(${staticFile('fonts/AlibabaPuHuiTi-Black.woff2')})`,{weight:'900'}).load(),
+  new FontFace('Health',`url(${staticFile('fonts/AlibabaHealthFont2.0CN-85B.ttf')})`,{weight:'700'}).load(),
+  new FontFace('Health',`url(${staticFile('fonts/AlibabaHealthFont2.0CN-45R.ttf')})`,{weight:'400'}).load(),
+  new FontFace('ArialB',`url(${staticFile('fonts/Style40-Arial-Bold.ttf')})`,{weight:'700'}).load(),
+ ]).then(fonts=>{fonts.forEach(font=>document.fonts.add(font));continueRender(h)}).catch(cancelRender)},[h]);
+ return <style>{`
     @font-face{font-family:'PuHui';src:url('${staticFile('fonts/AlibabaPuHuiTi-Black.woff2')}') format('woff2');font-weight:900}
     @font-face{font-family:'Health';src:url('${staticFile('fonts/AlibabaHealthFont2.0CN-85B.ttf')}') format('truetype');font-weight:700}
     @font-face{font-family:'Health';src:url('${staticFile('fonts/AlibabaHealthFont2.0CN-45R.ttf')}') format('truetype');font-weight:400}
@@ -33,8 +68,8 @@ export const Fonts: React.FC = () => (
     .tx2,.tx2 *{-webkit-text-stroke:4px rgba(110,68,32,0.42);paint-order:stroke fill;text-shadow:0 0 12px rgba(120,72,32,0.55),0 0 28px rgba(120,72,32,0.35)}
     .txs .gt,.tx2 .gt{text-shadow:none;-webkit-text-stroke:0;filter:drop-shadow(0 2px 4px rgba(60,36,12,0.55))}
     @font-face{font-family:'ArialB';src:local('Arial Bold'),local('Arial-BoldMT'),local('Liberation Sans Bold'),local('Noto Sans Bold'),url('${staticFile('fonts/Style40-Arial-Bold.ttf')}') format('truetype');font-weight:700}
-  `}</style>
-);
+  `}</style>;
+};
 
 /** 线性 0→1（兼容旧调用：进度条、计数插值等） */
 export const prog = (f: number, start: number, dur: number = MOTION.enter) =>
@@ -147,22 +182,22 @@ export const Kicker: React.FC<{text: string; plate?: boolean}> = ({text, plate})
   </div>;
 };
 
-export const GoldText: React.FC<{text: string}> = ({text}) => <>{text.split(/(\{[^}]+\})/).map((s, i) =>
-  s.startsWith('{') ? <span key={i} className="gt" style={{background: 'linear-gradient(180deg,#FBE6BC,#D9B26F 60%,#B48843)', WebkitBackgroundClip: 'text', color: 'transparent'}}>{s.slice(1, -1)}</span> : <span key={i}>{s}</span>)}</>;
+export const GoldText: React.FC<{text: string}> = ({text}) => {
+ const {bright}=React.useContext(ReadabilityCtx);
+ return <>{text.split(/(\{[^}]+\})/).map((s,i)=>s.startsWith('{')?<span key={i} className="gt" style={{color:bright?'#795521':'#F1D39D'}}>{s.slice(1,-1)}</span>:<span key={i}>{s}</span>)}</>;
+};
 
-export const Headline: React.FC<{text: string; start?: number; plate?: boolean}> = ({text, start = 2, plate}) => {
-  const p = useSpringP(start, SPRING.enter); const o = Math.min(1, Math.max(0, p));
-  return <div className="tx2" style={{position: 'absolute', left: 96, top: 100, width: 1536, height: 100, display: 'flex', alignItems: 'center', opacity: o, transform: `translateY(${(1 - p) * 22}px) scale(${0.97 + 0.03 * Math.min(p, 1)})`}}>
-    <div style={{position: 'absolute', left: -16, right: '8%', top: 8, bottom: 8, borderRadius: 16, zIndex: -1, pointerEvents: 'none',
-      background: 'radial-gradient(ellipse at 12% 50%, rgba(120,72,32,0.16), rgba(120,72,32,0) 68%)'}} />
-    {plate && <div style={{position: 'absolute', left: -8, right: '6%', top: 6, bottom: 6, borderRadius: 14, zIndex: -1,
-      background: 'linear-gradient(90deg, rgba(255,248,236,0.50), rgba(255,248,236,0.16) 70%, rgba(255,248,236,0))', backdropFilter: 'blur(10px)'}} />}
-    <div style={{fontFamily: FONT.title, fontSize: TYPE.title, color: '#FFF8EC', lineHeight: 1.15, whiteSpace: 'pre-line'}}><GoldText text={text} /></div>
+export const Headline: React.FC<{text: string; start?: number; plate?: boolean}> = ({text, start = 2}) => {
+  const p=useSpringP(start,SPRING.enter),outside=useOutsideText(),{bright}=React.useContext(ReadabilityCtx);
+  return <div style={{position:'absolute',left:96,top:100,width:1536,height:100,display:'flex',alignItems:'center',opacity:p,transform:`translateY(${(1-p)*22}px)`}}>
+    <div style={{display:'inline-flex',alignItems:'center',height:100,padding:'0 24px',borderRadius:24,background:bright?'linear-gradient(110deg,rgba(235,247,253,.52),rgba(235,247,253,.24))':'linear-gradient(110deg,rgba(23,53,72,.35),rgba(23,53,72,.12))',border:'1px solid rgba(227,246,255,.32)',boxShadow:'0 7px 20px -12px rgba(20,45,60,.28),inset 0 1px 0 rgba(255,255,255,.22)',backdropFilter:'blur(16px)'}}>
+      <div style={{fontFamily:FONT.title,fontSize:74,...outside,lineHeight:1.2,whiteSpace:'pre-line'}}><GoldText text={text}/></div>
+    </div>
   </div>;
 };
 
-export const Count: React.FC<{to: number; start: number; dec?: number; sep?: boolean}> = ({to, start, dec = 0, sep}) => {
-  const f = useCurrentFrame(); const p = prog(f, start, MOTION.count); const v = to * ease(p);
+export const Count: React.FC<{to: number; start: number; dec?: number; sep?: boolean; instant?: boolean}> = ({to, start, dec = 0, sep, instant}) => {
+  const f = useCurrentFrame(); const p = prog(f, start, MOTION.count); const v = instant ? to : to * ease(p);
   const raw = dec > 0 ? v.toFixed(dec) : Math.round(v).toString();
   const shown = sep ? raw.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : raw;
   return <>{shown}</>;
@@ -185,9 +220,9 @@ export const ExampleMark: React.FC = () => (
 /** 镜头内运镜方向：由 ShotView 注入，背景视差慢于前景 */
 export const CamCtx = React.createContext<{dirX: number; dirY: number; zoom: number; move?: number}>({dirX: 1, dirY: 0, zoom: 1});
 
-export const Backdrop: React.FC<{src: string; video?: boolean; blur?: number; dark?: number; trimStart?: number}> = ({src, video, blur: _blur = 0, dark = 0.45, trimStart = 0}) => {
-  // 5.0：比 4.5 提亮一档（4.5 为 brightness 1.1 / max(0.22, dark−0.16) / 上下渐变）
-  const k = Math.max(0.13, dark - 0.26);
+export const Backdrop: React.FC<{src: string; video?: boolean; blur?: number; dark?: number; trimStart?: number;neutral?:boolean}> = ({src, video, blur: _blur = 0, dark = 0.45, trimStart = 0,neutral=false}) => {
+  // 背景保留自然色与局部文字保护；开场 neutral 模式不叠暖色罩染。
+  const k = neutral?Math.max(.06,dark-.32):Math.max(0.13,dark-.26);
   // 镜头内缓慢运镜（视频+静图）：轻推近 + 沿 CamCtx 方向漂移，制造空间感
   const cur = useCurrentFrame(); const live = React.useContext(LiveFrameCtx) ?? cur;
   const cam = React.useContext(CamCtx);
@@ -196,16 +231,16 @@ export const Backdrop: React.FC<{src: string; video?: boolean; blur?: number; da
   const scale = 1.04 + t * 0.008 * cam.zoom * mv; // ~0.8%/s 推近
   const tx = cam.dirX * t * 6 * mv + (mv > 1 ? Math.sin(t * 0.55) * 10 : 0);  // 约 6px/s
   const ty = cam.dirY * t * 4 * mv + (mv > 1 ? Math.cos(t * 0.42) * 6 : 0);
-  const filter = 'brightness(1.2) saturate(1.06)';
+  const filter = neutral?'brightness(1.08) saturate(.94)':'brightness(1.2) saturate(1.06)';
   const mediaStyle: React.CSSProperties = {width: '100%', height: '100%', objectFit: 'cover', filter, transform: `scale(${scale}) translate(${tx}px, ${ty}px)`, transformOrigin: '50% 45%'};
   return <AbsoluteFill>
     {video
       ? <LiveVideo src={src} style={mediaStyle} trimStart={trimStart} />
       : <Img src={staticFile(src)} style={mediaStyle} />}
-    <AbsoluteFill style={{background: `rgba(12,11,10,${k})`}} />
+    <AbsoluteFill style={{background: `rgba(${neutral?'16,22,30':'12,11,10'},${k})`}} />
     {/* 5.0：渐变只留文字一侧（左上标题区）和底部字幕区，中部通透 */}
-    <AbsoluteFill style={{background: 'radial-gradient(ellipse 70% 42% at 18% 10%, rgba(12,11,10,0.42) 0%, rgba(12,11,10,0) 100%)'}} />
-    <AbsoluteFill style={{background: 'linear-gradient(180deg, rgba(12,11,10,0) 74%, rgba(12,11,10,0.36) 100%)'}} />
+    <AbsoluteFill style={{background: neutral?'radial-gradient(ellipse 70% 42% at 18% 10%,rgba(15,22,30,.22),transparent)':'radial-gradient(ellipse 70% 42% at 18% 10%, rgba(12,11,10,0.42) 0%, rgba(12,11,10,0) 100%)'}} />
+    <AbsoluteFill style={{background: neutral?'linear-gradient(180deg,transparent 78%,rgba(15,22,30,.26))':'linear-gradient(180deg, rgba(12,11,10,0) 74%, rgba(12,11,10,0.36) 100%)'}} />
   </AbsoluteFill>;
 };
 
@@ -218,16 +253,16 @@ export const UnderlineDraw: React.FC<{x: number; y: number; w: number; start: nu
 };
 
 /** 无卡底的大数字 */
-export const BareNumber: React.FC<{r: Rect; start: number; value: number; unit: string; dec?: number; sep?: boolean; label?: string; gold?: boolean; from?: Enter; size?: number; children?: React.ReactNode; flow?: boolean}> =
-({r, start, value, unit, dec, sep, label, gold = true, from = 'up', size, children, flow}) => {
-  const fs = size ?? Math.min(TYPE.number, Math.round(r.h * 0.42));
+export const BareNumber: React.FC<{r: Rect; start: number; value: number; unit: string; dec?: number; sep?: boolean; label?: string; gold?: boolean; from?: Enter; size?: number; children?: React.ReactNode; flow?: boolean; instant?: boolean}> =
+({r, start, value, unit, dec, sep, label, gold = true, from = 'up', size, children, flow, instant}) => {
+  const fs = size ?? Math.min(TYPE.number, Math.round(r.h * 0.42)); const outside=useOutsideText(),{bright}=React.useContext(ReadabilityCtx);
   const p = useSpringP(start, SPRING.enter);
   const pos: React.CSSProperties = flow ? {position: 'relative'} : {position: 'absolute', left: r.x, top: r.y, width: r.w, height: r.h};
-  return <div style={{...pos, display: 'flex', flexDirection: 'column', justifyContent: 'center', ...enterStyle(from, p)}}>
+  return <div style={{...pos, display: 'flex', flexDirection: 'column', justifyContent: 'center', ...enterStyle(from, p)}}><TextVeil r={{x:-12,y:0,w:r.w,h:flow?260:r.h}}/>
     {label && <div style={{fontFamily: FONT.body, fontWeight: 700, fontSize: TYPE.body, color: COLOR.sub, marginBottom: 16}}>{label}</div>}
     <div style={{fontFamily: FONT.num, fontSize: fs, lineHeight: 1.05, whiteSpace: 'nowrap',
-      ...(gold ? {background: 'linear-gradient(180deg,#FBE6BC,#D9B26F 55%,#9C7536)', WebkitBackgroundClip: 'text', color: 'transparent'} : {color: COLOR.warm})}}>
-      <Count to={value} start={start + 4} dec={dec} sep={sep} />
+      ...(gold ? {...outside,color:bright?'#795521':'#F4D296'} : {color: COLOR.warm})}}>
+      <Count to={value} start={start + 4} dec={dec} sep={sep} instant={instant} />
       <span style={{fontFamily: FONT.title, fontSize: Math.max(TYPE.body, Math.round(fs * 0.36)), marginLeft: 14, color: gold ? COLOR.goldHi : COLOR.warm}}>{unit}</span>
     </div>
     {children && <div style={{marginTop: 32, display: 'flex', gap: 20}}>{children}</div>}
@@ -248,10 +283,9 @@ export const Timeline: React.FC<{r: Rect; start: number; steps: {t: string; s: s
   const f = useCurrentFrame(); const {fps} = useVideoConfig(); const n = steps.length; const gap = 48;
   const cw = (r.w - gap * (n - 1)) / n;
   return <div style={{position: 'absolute', left: r.x, top: r.y, width: r.w, height: r.h}}>
-    {/* 连接线 */}
-    <div style={{position: 'absolute', left: cw / 2, right: cw / 2, top: 36, height: 2, background: 'rgba(255,255,255,0.15)'}}>
-      <div style={{height: '100%', width: `${Math.min(1, Math.max(0, (active + prog(f, start + 20, 40)) / (n - 1))) * 100}%`, background: 'linear-gradient(90deg,#D9B26F,#F3D79E)', transition: 'width 0.3s'}} />
-    </div>
+    {steps.slice(0,-1).map((_,i)=>{const p=connectionProgress(f,starts?.[i]??start+i*MOTION.stagger,starts?.[i+1]??start+(i+1)*MOTION.stagger);const x1=i*(cw+gap)+cw/2,x2=(i+1)*(cw+gap)+cw/2;
+      return <svg data-deco key={'link'+i} style={{position:'absolute',left:0,top:0,width:r.w,height:70,overflow:'visible'}}><path d={`M${x1+18} 36 H${x2-18}`} fill="none" stroke="rgba(240,214,169,.94)" strokeWidth="3" strokeLinecap="round" pathLength="1" strokeDasharray="1 1" strokeDashoffset={1-p} opacity={p}/></svg>;
+    })}
     {steps.map((st, i) => {
       const st0 = starts?.[i] ?? start + i * MOTION.stagger;
       const sp = glassEnter(f, st0);
@@ -260,15 +294,15 @@ export const Timeline: React.FC<{r: Rect; start: number; steps: {t: string; s: s
       const hi = starts ? Math.max(0, Math.min(1, hs(starts[i]) - hs(starts[i + 1]))) : (on ? 1 : 0);
       const dn = starts ? Math.min(1, hs(starts[i + 1])) : (done ? 1 : 0);
       const x = i * (cw + gap);
-      return <div key={i} style={{position: 'absolute', left: x, top: 0, width: cw, height: r.h, display: 'flex', flexDirection: 'column', alignItems: 'center', opacity: o * (1 - 0.28 * dn),
+      return <div key={i} style={{position: 'absolute', left: x, top: 0, width: cw, height: r.h, display: 'flex', flexDirection: 'column', alignItems: 'center', opacity: o,
         transform: `translateY(${(1 - sp) * 28}px) scale(${0.97 + 0.03 * sp})`, transformOrigin: '50% 100%'}}>
         <div style={{width: 28, height: 28, borderRadius: 14, marginTop: 22, background: hi + dn > 0.5 ? 'radial-gradient(circle at 30% 25%,#FBE6BC,#D9B26F)' : 'rgba(255,255,255,0.2)',
           boxShadow: `0 0 22px rgba(217,178,111,${0.7 * hi})`, border: `2px solid rgba(255,255,255,${hi})`}} />
         <div style={{position: 'relative', marginTop: 24, padding: '20px 26px 24px', borderRadius: 24, display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', boxSizing: 'border-box',
           ...glassMat('dark')}}>
         <div data-deco style={{position: 'absolute', inset: 0, borderRadius: 24, pointerEvents: 'none', opacity: hi, background: 'linear-gradient(165deg, rgba(159,123,61,0.10), rgba(0,0,0,0) 140%)', boxShadow: 'none'}} />
-        <div style={{fontFamily: FONT.title, position: 'relative', fontSize: 40, lineHeight: 1.3, color: interpolateColors(hi, [0, 1], [COLOR.warm, COLOR.goldHi]), textAlign: 'center'}}>{st.t}</div>
-        {st.s && <div data-role="body" style={{position: 'relative', marginTop: 14, fontFamily: FONT.body, fontSize: TYPE.body, color: COLOR.sub, textAlign: 'center', lineHeight: 1.4}}>{st.s}</div>}
+        <div style={{fontFamily: FONT.title, position: 'relative', fontSize: 40, lineHeight: 1.3, color: FROST.ink, textAlign: 'center'}}>{st.t}</div>
+        {st.s && <div data-role="body" style={{position: 'relative', marginTop: 14, fontFamily: FONT.body, fontSize: TYPE.body, color: FROST.sub, textAlign: 'center', lineHeight: 1.4}}>{st.s}</div>}
         {st.chip && <div style={{position: 'relative', marginTop: 22}}><Chip start={(starts?.[i] ?? start + i * 6) + 10} tone="glass" hi={hi}>{st.chip}</Chip></div>}
         <div style={{position: 'absolute', inset: 0, borderRadius: 24, overflow: 'hidden', pointerEvents: 'none'}}><Sheen at={st0 + 6} />{on && starts && <Sheen at={st0 + 8} strength={0.26} />}</div>
         </div>
@@ -278,50 +312,29 @@ export const Timeline: React.FC<{r: Rect; start: number; steps: {t: string; s: s
 };
 
 /** 图标+文字细行 */
-export const IconRow: React.FC<{r: Rect; start: number; idx: string; title: string; sub: string; tip?: string; active?: boolean; from?: Enter; glass?: boolean;
-  activeAt?: number; offAt?: number; dim?: number; nudge?: number; subStart?: number}> =
-({r, start, idx, title, sub, tip, active, from = 'right', glass = true, activeAt, offAt, dim = 0, nudge = 0, subStart}) => {
-  const f = useCurrentFrame(); const L = useLiquid(start, SPRING.enter); const p = L.p; const g = glass ? 7 : 0;
-  // 焦点只改变色光/文字亮度，不再放大或移动卡片
-  const aAt = activeAt ?? start;
-  const hi = activeAt == null ? (active ? 1 : 0) : Math.max(0, Math.min(1, useSpringPOnce(f, aAt) - (offAt != null ? useSpringPOnce(f, offAt) : 0)));
-  
-  const es = enterStyle(from, p);
-  return <div style={{position: 'absolute', left: r.x, top: r.y + g, width: r.w, height: r.h - g * 2, display: 'flex', alignItems: 'center', gap: 32, padding: glass ? '0 28px' : '0 24px', boxSizing: 'border-box',
-    ...(glass ? {...glassMat('dark'), borderRadius: 22, overflow: 'hidden'} : {borderBottom: '1px solid rgba(255,255,255,0.12)'}),
-    opacity: ((es.opacity as number) ?? 1) * (1 - 0.30 * dim),
-    transform: es.transform, transformOrigin: '50% 50%'}}>
-    {glass && <div data-deco style={{position: 'absolute', inset: 0, borderRadius: 22, pointerEvents: 'none', opacity: hi,
-      background: 'linear-gradient(165deg, rgba(159,123,61,0.10), rgba(0,0,0,0) 140%)', boxShadow: 'none'}} />}
-    <div style={{position: 'relative', fontFamily: FONT.num, fontSize: 40, color: interpolateColors(hi, [0, 1], ['rgba(244,238,228,0.62)', COLOR.goldHi]), width: 64, flexShrink: 0}}>{idx}</div>
-    <div style={{position: 'relative', flex: 1, minWidth: 0}}>
-      <div style={{fontFamily: FONT.title, fontSize: TYPE.rowTitle, lineHeight: 1.3, color: interpolateColors(hi, [0, 1], [COLOR.warm, COLOR.goldHi])}}>{title}</div>
-      <div data-role="body" style={{fontFamily: FONT.body, fontSize: TYPE.body, lineHeight: 1.35, color: COLOR.sub, marginTop: 6, opacity: subStart == null ? 1 : ease(prog(f, subStart, 8))}}>{sub}</div>
-    </div>
-    {tip && <div style={{position: 'relative', flexShrink: 0}}><Chip start={start + 8} tone="glass" hi={hi}>{tip}</Chip></div>}
-    {hi > 0.01 && <div style={{position: 'absolute', left: 0, top: r.h - g * 2 - 2, width: `${100 * ease(prog(f, aAt + 4, 16))}%`, height: 2, background: COLOR.goldHi, opacity: hi}} />}
-    {glass && <Sheen at={start + 6} />}
-    {glass && activeAt != null && aAt > start + 8 && <Sheen at={aAt + 2} strength={0.28} />}
-  </div>;
+export const IconRow: React.FC<{r: Rect; start: number; idx: string; title: string; sub: string; tip?: string; active?: boolean; from?: Enter; glass?: boolean; activeAt?: number; offAt?: number; dim?: number; nudge?: number; subStart?: number; icon?:string}> =
+({r,start,idx,title,sub,tip,from='right',glass=true,subStart,icon}) => {
+ const f=useCurrentFrame(),p=useSpringP(start,SPRING.enter),es=enterStyle(from,p),tone=Number(idx)%2===0?'blue':'none';
+ return <div style={{position:'absolute',left:r.x,top:r.y+7,width:r.w,height:r.h-14,...glassMat('dark',FROST.tint[tone]),borderRadius:36,display:'flex',alignItems:'center',gap:28,padding:'20px 34px',boxSizing:'border-box',...es}}>
+   <div data-deco style={{width:104,height:96,flexShrink:0,borderRadius:24,background:'rgba(255,255,255,.26)',boxShadow:'inset 0 1px 0 rgba(255,255,255,.55)'}}><PropertyArt kind={icon||inferVisual(title)} color={tone==='blue'?'#8A6D43':'#886846'}/></div>
+   <div style={{flex:1,minWidth:0}}><div style={{fontFamily:FONT.title,fontSize:title.length>8?44:52,lineHeight:1.3,color:FROST.ink}}>{title}</div>
+   {sub&&<div data-role="body" style={{fontFamily:FONT.body,fontWeight:700,fontSize:34,lineHeight:1.35,color:FROST.sub,marginTop:10,opacity:subStart==null?1:glassEnter(f,subStart)}}>{sub}</div>}</div>
+   <div style={{alignSelf:'flex-start',fontFamily:FONT.num,fontSize:28,color:'rgba(26,45,56,.58)',paddingTop:6}}>{idx}</div>
+   {tip&&<Chip start={start+8}>{tip}</Chip>}
+ </div>;
 };
 const useSpringPOnce = (f: number, start: number) => spring({frame: Math.max(0, f - start), fps: 30, config: SPRING.snappy});
 
 /** 引用号 + 引文 */
-export const QuoteBlock: React.FC<{r: Rect; start: number; text: string; sub?: string; lineAt?: number[]; subAt?: number[]; focus?: number}> = ({r, start, text, sub, lineAt, subAt, focus = 0}) => {
-  const f = useCurrentFrame(); const p = useSpringP(start, SPRING.enter);
-  const lines = text.split('\n'); const subs = sub ? sub.split(/(?<=，)/) : [];
-  const ln = (i: number) => lineAt?.[i] ?? start + i * 10; const sb = (i: number) => subAt?.[i] ?? start + 26 + i * 8;
-  const piece = (st: number, k: React.Key, node: React.ReactNode, inline = false) => {
-    const L = spring({frame: Math.max(0, f - st), fps: 30, config: SPRING.enter});
-    return <span key={k} style={{display: inline ? 'inline-block' : 'block', opacity: Math.min(1, Math.max(0, L * 1.4)),
-      transform: `translateY(${(1 - L) * 22}px) scale(${0.97 + 0.03 * Math.min(L, 1.1)})`, transformOrigin: '0 60%'}}>{node}</span>;
-  };
-  return <div style={{position: 'absolute', left: r.x, top: r.y, width: r.w, height: r.h, opacity: Math.min(1, p * 1.5) * (1 - 0.4 * focus),
-    transform: 'none', transformOrigin: '0 40%'}}>
-    <div data-deco style={{fontFamily: FONT.title, fontSize: 120, lineHeight: 0.8, color: 'rgba(217,178,111,0.35)'}}>“</div>
-    <div style={{fontFamily: FONT.title, fontSize: TYPE.quote, color: COLOR.warm, lineHeight: 1.35, marginTop: 0}}>{lines.map((l, i) => piece(ln(i), i, <GoldText text={l} />))}</div>
-    {sub && <div data-role="body" style={{fontFamily: FONT.body, fontSize: TYPE.body, lineHeight: 1.4, color: COLOR.sub, marginTop: 40}}>{subs.map((t, i) => piece(sb(i), i, t, true))}</div>}
-  </div>;
+export const QuoteBlock: React.FC<{r: Rect; start: number; text: string; sub?: string; lineAt?: number[]; subAt?: number[]; focus?: number; visual?:string;cutout?:string}> = ({r,start,text,sub,lineAt,visual,cutout}) => {
+ const f=useCurrentFrame(),p=useSpringP(start,SPRING.enter),lines=text.split('\n');
+ const textH=lines.length*82+(sub?100:0),artH=Math.min(292,Math.max(120,r.h-textH-132));
+ return <div style={{position:'absolute',left:r.x,top:r.y,width:r.w,height:r.h,...glassMat('dark',FROST.tint.blue),borderRadius:40,padding:42,boxSizing:'border-box',opacity:p}}>
+  <div data-deco style={{fontFamily:FONT.num,fontSize:96,lineHeight:.8,color:'rgba(16,40,58,.23)'}}>“</div>
+  <div style={{fontFamily:FONT.title,fontSize:60,lineHeight:1.35,color:FOG.navy.ink,marginTop:12}}>{lines.map((line,i)=><div key={i} style={{opacity:glassEnter(f,lineAt?.[i]??start+i*10)}}><GoldText text={line}/></div>)}</div>
+  {sub&&<div data-role="body" style={{fontFamily:FONT.body,fontWeight:700,fontSize:34,lineHeight:1.35,marginTop:24,color:FOG.navy.ink}}>{sub}</div>}
+  <div style={{position:'absolute',left:58,right:58,bottom:32,height:artH}}><PhotoCutout src={cutout} kind={visual||inferVisual(text)} color="#8A6D43"/></div>
+ </div>;
 };
 
 /** 软发光提示条（比玻璃卡更轻） */
@@ -332,7 +345,7 @@ export const SoftCallout: React.FC<{r: Rect; start: number; text: string; tone?:
     borderRadius: 18, ...glassMat('dark', tone === 'coral' ? 'rgba(224,113,92,0.30)' : 'rgba(159,123,61,0.10)', tone === 'coral' ? 'rgba(240,150,130,0.55)' : 'rgba(243,215,158,0.5)'), ...enterStyle('scale', p)}}>
     <div style={{width: 52, height: 52, borderRadius: 26, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: FONT.num, fontSize: 28,
       color: tone === 'coral' ? '#fff' : '#2a2012', background: tone === 'coral' ? COLOR.coral : 'radial-gradient(circle at 30% 25%,#FBE6BC,#D9B26F)'}}>{icon ?? (tone === 'coral' ? '!' : '✓')}</div>
-    <span data-fit-text style={{fontFamily: FONT.title, fontSize: 38, color: tone === 'coral' ? '#FFE3DB' : COLOR.warm}}><GoldText text={text} /></span>
+    <span data-fit-text style={{fontFamily: FONT.title, fontSize: 38, color: FROST.ink}}><GoldText text={text} /></span>
   </div>;
 };
 
@@ -353,11 +366,8 @@ export const ProgressRing: React.FC<{cx: number; cy: number; size: number; start
 };
 
 /** 箭头连接 */
-export const ArrowConnector: React.FC<{x: number; y: number; w: number; start: number}> = ({x, y, w, start}) => {
-  const f = useCurrentFrame(); const p = prog(f, start, 16);
-  return <div style={{position: 'absolute', left: x, top: y, width: w * ease(p), height: 2, background: 'linear-gradient(90deg,rgba(217,178,111,0.2),#D9B26F)', opacity: ease(p)}}>
-    <div style={{position: 'absolute', right: -2, top: -6, width: 0, height: 0, borderLeft: '12px solid #D9B26F', borderTop: '7px solid transparent', borderBottom: '7px solid transparent'}} />
-  </div>;
+export const ArrowConnector:React.FC<{x:number;y:number;w:number;start:number}> = ({x,y,w,start}) => {
+ const f=useCurrentFrame();return <GlassArrow x={x} y={y} w={w} progress={connectionProgress(f,start-18,start-18)}/>;
 };
 
 /** 高亮竖条 / 焦点条 */
@@ -367,21 +377,32 @@ export const HighlightBar: React.FC<{x: number; y: number; h: number; start: num
 };
 
 /** 分裂大标题（一行主标题 + 一行副） */
-export const SplitType: React.FC<{r: Rect; start: number; line1: string; line2: string; line2Start?: number; sub?: string}> = ({r, start, line1, line2, line2Start = start + 7, sub}) => {
-  const f = useCurrentFrame(); const {fps} = useVideoConfig();
+const SplitTypeStandard: React.FC<{r: Rect; start: number; line1: string; line2: string; line2Start?: number; sub?: string}> = ({r, start, line1, line2, line2Start = start + 7, sub}) => {
+  const f = useCurrentFrame(); const {fps} = useVideoConfig(); const outside=useOutsideText(),{bright}=React.useContext(ReadabilityCtx);
   const p1 = spring({frame: Math.max(0, f - start), fps, config: SPRING.enter});
   const p2 = spring({frame: Math.max(0, f - line2Start), fps, config: SPRING.enter});
   const o1 = Math.min(1, Math.max(0, p1)), o2 = Math.min(1, Math.max(0, p2));
-  return <div style={{position: 'absolute', left: r.x, top: r.y, width: r.w, height: r.h, display: 'flex', flexDirection: 'column', justifyContent: 'center'}}>
-    <div style={{fontFamily: FONT.title, fontSize: TYPE.heroTitle, color: COLOR.warm, lineHeight: 1.3, opacity: o1, transform: `translateY(${(1 - p1) * 28}px) scale(${0.96 + 0.04 * Math.min(p1, 1.12)})`}}>{line1}</div>
+  return <><TextVeil r={{...r,y:r.y+r.h*.18,h:r.h*.64}}/><div style={{position: 'absolute', left: r.x, top: r.y, width: r.w, height: r.h, display: 'flex', flexDirection: 'column', justifyContent: 'center'}}>
+    <div style={{fontFamily: FONT.title, fontSize: TYPE.heroTitle, ...outside, lineHeight: 1.3, opacity: o1, transform: `translateY(${(1 - p1) * 28}px) scale(${0.96 + 0.04 * Math.min(p1, 1.12)})`}}>{line1}</div>
     <div style={{fontFamily: FONT.title, fontSize: TYPE.heroTitle, lineHeight: 1.3, marginTop: 0, opacity: o2, transform: `translateY(${(1 - p2) * 28}px) scale(${0.96 + 0.04 * Math.min(p2, 1.12)})`,
-      background: 'linear-gradient(180deg,#FBE6BC,#D9B26F 60%,#B48843)', WebkitBackgroundClip: 'text', color: 'transparent'}}>{line2}</div>
+      ...outside, color:bright?'#795521':'#F4D296'}}>{line2}</div>
     <div style={{position: 'relative', marginTop: 28, height: 3}}>
       <UnderlineDraw x={0} y={0} w={Math.min(420, r.w * 0.55)} start={line2Start + 13} />
     </div>
     {sub && <div data-role="body" style={{fontFamily: FONT.body, fontSize: TYPE.body, lineHeight: 1.4, color: COLOR.sub, marginTop: 48, opacity: ease(prog(f, line2Start + 19, 14))}}>{sub}</div>}
-  </div>;
+  </div></>;
 };
+const RhythmSplitType: React.FC<{r: Rect; start: number; line1: string; line2: string; line2Start?: number; sub?: string; rhythm?:{focus:string}}> = ({r,start,line1,line2,line2Start=start+7,sub,rhythm}) => {
+ const f=useCurrentFrame(),{fps}=useVideoConfig(),outside=useOutsideText(),{bright}=React.useContext(ReadabilityCtx);
+ const p1=glassEnter(f,start),p2=glassEnter(f,line2Start,rhythm?'chip':'enter');
+ const focus=rhythm?.focus,parts=focus?line1.split(focus):[];
+ return <><TextVeil r={{...r,y:r.y+r.h*.18,h:r.h*.64}}/><div style={{position:'absolute',left:r.x,top:r.y,width:r.w,height:r.h,display:'flex',flexDirection:'column',justifyContent:'center'}}>
+  <div style={{fontFamily:FONT.title,fontSize:TYPE.heroTitle,...outside,...(rhythm?{color:'#FFF8EC',textShadow:'0 4px 14px rgba(20,24,23,.32)'}:{}),lineHeight:1.3,opacity:p1,transform:`translateX(${rhythm?-42*(1-p1):0}px) translateY(${(1-p1)*28}px)`}}>{rhythm&&focus&&parts.length>1?<>{parts[0]}<span style={{color:'#FFDF51'}}>{focus}</span>{parts.slice(1).join(focus)}</>:line1}</div>
+  <div style={{fontFamily:FONT.title,fontSize:TYPE.heroTitle,lineHeight:1.3,marginTop:rhythm?18:0,alignSelf:'flex-start',opacity:p2,transform:`translateY(${(1-p2)*36}px) scale(${rhythm?1.12-.12*p2:.96+.04*p2})`,transformOrigin:'0 50%',...outside,color:rhythm?'#FFF9ED':bright?'#795521':'#F1D39D',...(rhythm?{padding:'6px 18px 12px',marginLeft:-18,borderRadius:22,background:'linear-gradient(120deg,#F27356,#D94D3D)',boxShadow:'0 14px 28px rgba(138,52,36,.22)',textShadow:'0 3px 9px rgba(105,36,24,.18)'}:{})}}>{line2}</div>
+  {sub&&<div style={{fontFamily:FONT.body,fontSize:TYPE.body,lineHeight:1.35,marginTop:24,...outside,opacity:p2}}>{sub}</div>}
+ </div></>;
+};
+export const SplitType:React.FC<React.ComponentProps<typeof RhythmSplitType>> = props => props.rhythm?<RhythmSplitType {...props}/>:<SplitTypeStandard {...props}/>;
 
 /** 紧凑统计胶囊（小元素） */
 export const StatPill: React.FC<{r: Rect; start: number; k: string; value: number; unit: string; dec?: number; sep?: boolean; s?: string; hi?: boolean}> =
@@ -389,10 +410,10 @@ export const StatPill: React.FC<{r: Rect; start: number; k: string; value: numbe
   const p = useSpringP(start, SPRING.enter);
   return <div data-fit="pill" style={{position: 'absolute', left: r.x, top: r.y, width: r.w, height: r.h, borderRadius: 22, padding: '40px 44px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'center',
     ...glassMat('dark', hi ? 'rgba(140,104,48,0.45)' : undefined, hi ? 'rgba(243,215,158,0.5)' : undefined), ...enterStyle('up', p)}}>
-    <div style={{fontFamily: FONT.body, fontWeight: 700, fontSize: TYPE.label, color: COLOR.goldHi, letterSpacing: 2}}>{k}</div>
-    <div style={{fontFamily: FONT.num, fontSize: 68, color: COLOR.warm, marginTop: 18, lineHeight: 1.1, whiteSpace: 'nowrap'}}>
+    <div style={{fontFamily: FONT.body, fontWeight: 700, fontSize: TYPE.label, color: FROST.gold, letterSpacing: 2}}>{k}</div>
+    <div style={{fontFamily: FONT.num, fontSize: 68, color: FROST.ink, marginTop: 18, lineHeight: 1.1, whiteSpace: 'nowrap'}}>
       <Count to={value} start={start + 6} dec={dec} sep={sep} /><span style={{fontFamily: FONT.body, fontWeight: 700, fontSize: TYPE.body, marginLeft: 10}}>{unit}</span>
     </div>
-    {s && <div data-role="body" style={{fontFamily: FONT.body, fontSize: TYPE.body, lineHeight: 1.35, color: COLOR.sub, marginTop: 20}}>{s}</div>}
+    {s && <div data-role="body" style={{fontFamily: FONT.body, fontSize: TYPE.body, lineHeight: 1.35, color: FROST.sub, marginTop: 20}}>{s}</div>}
   </div>;
 };

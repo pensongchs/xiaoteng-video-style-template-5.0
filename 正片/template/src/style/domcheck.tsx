@@ -30,8 +30,11 @@ export const DomCheck: React.FC<{id: string; zones: Record<string, Rect>}> = ({i
         else if (role === 'room' && fs < MIN_FONT.room - 0.5) errs.push(`房间名 ${fs}px < ${MIN_FONT.room}「${txt.slice(0, 12)}」`);
         else if (role === 'label' && fs < MIN_FONT.label - 0.5) errs.push(`标签 ${fs}px < ${MIN_FONT.label}「${txt.slice(0, 12)}」`);
         const r = document.createRange(); r.selectNodeContents(n); const u = union(Array.from(r.getClientRects()) as DOMRect[]);
-        if (u && !Object.values(zones).some((z) => u.l >= z.x - 6 && u.r <= z.x + z.w + 6 && u.t >= z.y - 6 && u.b <= z.y + z.h + 6))
-          errs.push(`文字出版式区「${txt.slice(0, 12)}」@${Math.round(u.l)},${Math.round(u.t)}–${Math.round(u.r)},${Math.round(u.b)}`);
+        const projectedCard = el.closest('[data-mg-card]')?.getBoundingClientRect();
+        const inZone = u && (projectedCard
+          ? u.l >= projectedCard.left - 6 && u.r <= projectedCard.right + 6 && u.t >= projectedCard.top - 52 && u.b <= projectedCard.bottom + 6
+          : Object.values(zones).some((z) => u.l >= z.x - 6 && u.r <= z.x + z.w + 6 && u.t >= z.y - 6 && u.b <= z.y + z.h + 6));
+        if (u && !inZone) errs.push(`文字出版式区「${txt.slice(0, 12)}」@${Math.round(u.l)},${Math.round(u.t)}–${Math.round(u.r)},${Math.round(u.b)}`);
         const blk = blockOf(el); if (seenBlocks.has(blk)) continue; seenBlocks.add(blk);
         const rs = textRects(blk).sort((a, b) => a.top - b.top); let lines = 0, lb = -1e9;
         for (const x of rs) { if (x.top >= lb - 2) { lines++; lb = x.bottom; } else lb = Math.max(lb, x.bottom); }

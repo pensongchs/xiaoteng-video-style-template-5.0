@@ -1,0 +1,11 @@
+import {cpSync,existsSync,mkdirSync,writeFileSync,readFileSync} from 'node:fs';
+import {resolve,dirname,join,sep} from 'node:path';
+import {fileURLToPath} from 'node:url';
+const skill=resolve(dirname(fileURLToPath(import.meta.url)),'..'),target=resolve(process.argv[2]||'');
+if(!process.argv[2])throw Error('用法 node scripts/create-project.mjs 当期工程绝对路径');
+if(target===skill||target.startsWith(skill+sep))throw Error('当期工程须放在Skill之外');
+if(existsSync(join(target,'package.json')))throw Error('已有工程请续接，不覆盖');
+mkdirSync(target,{recursive:true});
+cpSync(join(skill,'正片/template'),target,{recursive:true,filter:p=>!/(^|[\\/])(node_modules|out|检查|\.runtime|dist|build)([\\/]|$)/.test(p)});
+writeFileSync(join(target,'制作说明.md'),'# 当期制作\n\n按安装Skill的出片标准制作；先填本期文案、字幕、真实时间码、shots.ts与episode-plan.json，再准备素材。先npm run setup，check:episode通过后渲染。\n');
+console.log('工程已创建：'+target+'；下一步npm run setup，填写本期内容与真实时间码。');

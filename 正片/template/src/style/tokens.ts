@@ -23,7 +23,7 @@ export const RULE = {
 };
 export const RADIUS = {card: 36, frame: 32, chip: 999, badge: 0.3};
 /** 中景卡片的透视。整组共用一个平面，避免连线和卡边错开。 */
-export const DEPTH = {perspective: 1240, rotateY: 12, rotateX: 3.5, cardYaw: 8, origin: '36% 60%'};
+export const DEPTH = {perspective: 2400, rotateY: 5.5, rotateX: 1.5, cardYaw: 0, origin: '50% 56%'};
 /** 5.0 新定版：遗留 spring 配置只作兼容，所有正片卡片使用下方有限单调入场。 */
 export const SPRING = {
   enter: {damping: 26, stiffness: 150, mass: 0.78, overshootClamping: true},
@@ -45,15 +45,15 @@ export const glassEnter = (frame: number, start = 0, kind: GlassEnterKind = 'ent
 export const steadySpring = ({frame, fps = 30, config = SPRING.enter}: {frame: number; fps?: number; config?: typeof SPRING.enter}) =>
   glassEnter(frame, 0, config === SPRING.soft ? 'soft' : config === SPRING.snappy ? 'chip' : 'enter', fps);
 
-/** 5.0 暖雾磨砂（v6.1，2026-11-12）：卡片唯一材质。模糊只发生在卡内，背景 blur 仍为 0。
- *  填充是香槟/暖纸一类浅暖半透，不是灰底也不是深色底。字用同色系深墨。 */
-export const FOG_GRAIN = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='.22'/></svg>\")";
+/** 5.0 精制雾玻：五种清晰色调，共享高光与分层阴影。模糊只发生在卡内，背景 blur 仍为 0。
+ *  五种浅色调共享真实磨砂和边缘折光，文字使用同色系深墨。 */
+export const FOG_GRAIN = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='.035'/></svg>\")";
 export const FOG = {
-  champ: {name: '香槟', fill0: 'rgba(250,243,231,0.74)', fill1: 'rgba(236,224,204,0.64)', ink: '#2A1E12'},
-  paper: {name: '暖纸', fill0: 'rgba(246,238,220,0.74)', fill1: 'rgba(232,220,196,0.64)', ink: '#2A1E12'},
-  navy: {name: '墨蓝', fill0: 'rgba(226,234,242,0.74)', fill1: 'rgba(206,218,230,0.64)', ink: '#10203A'},
-  tea: {name: '柔茶绿', fill0: 'rgba(226,236,226,0.74)', fill1: 'rgba(206,222,208,0.64)', ink: '#10281C'},
-  clay: {name: '淡陶土', fill0: 'rgba(242,230,218,0.74)', fill1: 'rgba(228,210,196,0.64)', ink: '#2A1E12'},
+  champ: {name: '香槟金', fill0: 'rgba(244,225,185,0.76)', fill1: 'rgba(215,182,127,0.64)', ink: '#322715', accent: '#8A5C21'},
+  paper: {name: '暖纸', fill0: 'rgba(250,244,232,0.76)', fill1: 'rgba(228,216,196,0.64)', ink: '#33291D', accent: '#8A6D43'},
+  navy: {name: '暖砂', fill0: 'rgba(242,230,208,0.76)', fill1: 'rgba(211,188,151,0.64)', ink: '#3B2C1A', accent: '#89663A'},
+  tea: {name: '暖茶绿', fill0: 'rgba(232,235,214,0.76)', fill1: 'rgba(198,204,171,0.64)', ink: '#2C3420', accent: '#69754A'},
+  clay: {name: '陶土', fill0: 'rgba(247,227,211,0.76)', fill1: 'rgba(220,184,166,0.64)', ink: '#3E251C', accent: '#884B37'},
 } as const;
 export type FogTone = keyof typeof FOG;
 export const fogFill = (tone: FogTone = 'champ', lift = false) => {
@@ -62,20 +62,20 @@ export const fogFill = (tone: FogTone = 'champ', lift = false) => {
   return `linear-gradient(165deg, ${bump(p.fill0)}, ${bump(p.fill1)})`;
 };
 export const GLASS_V6 = {
-  blur: 'blur(26px) saturate(1.3) brightness(1.12)',
-  fill: fogFill('champ'),
-  fillSoft: 'linear-gradient(165deg, rgba(250,243,231,0.66), rgba(236,224,204,0.56))',
-  surfaceHighlight: 'linear-gradient(180deg, rgba(255,252,246,0.82) 0%, rgba(255,252,246,0.22) 11%, rgba(255,252,246,0) 30%)',
+  blur: 'blur(32px) saturate(1.25) brightness(1.08)',
+  fill: fogFill('paper'),
+  fillSoft: 'linear-gradient(165deg, rgba(250,244,232,0.70), rgba(228,216,196,0.60))',
+  surfaceHighlight: 'linear-gradient(132deg,rgba(255,255,255,.42) 0%,rgba(255,235,192,.09) 24%,transparent 42%,rgba(218,188,151,.045) 72%,rgba(255,239,199,.11) 100%)',
   grain: FOG_GRAIN,
   hair: 'rgba(255,248,240,0.78)',
   rim: 'rgba(150,176,186,0.42)',
   mist: 'rgba(168,160,190,0.20)',
   top: 'rgba(255,252,246,0.95)',
-  bottom: 'rgba(255,244,220,0.46)',
-  shadow: '0 8px 14px -4px rgba(48,30,12,0.46), 0 20px 36px -14px rgba(70,44,18,0.36), 0 0 36px rgba(196,154,90,0.32)',
+  bottom: 'rgba(26,45,56,0.12)',
+  shadow: '0 14px 28px -10px rgba(60,42,23,0.30), 0 30px 48px -24px rgba(60,42,23,0.25)',
   textShadow: 'none',
-  ink: FOG.champ.ink, sub: FOG.champ.ink, faint: 'rgba(42,30,18,0.62)',
-  gold: '#2A1E12', goldFill: 'linear-gradient(90deg, #E6C48A, #C4A15A)', coral: '#8A4034', green: '#1E5A40', blue: '#1A3E68',
+  ink: FOG.paper.ink, sub: FOG.paper.ink, faint: 'rgba(42,30,18,0.62)',
+  gold: '#875A20', goldFill: 'linear-gradient(90deg, #E6C48A, #C4A15A)', coral: '#8A4034', green: '#1E5A40', blue: '#1A3E68',
   badge: {gold: '#8A6230', coral: '#8A4034', green: '#1E5A40', blue: '#1A3E68', none: '#2A1E12'},
   line: 'rgba(42,30,18,0.16)', track: 'rgba(42,30,18,0.10)', tick: 'rgba(42,30,18,0.45)', well: 'rgba(42,30,18,0.05)',
   tint: {gold: 'rgba(159,123,61,0.10)', coral: 'rgba(162,91,80,0.10)', green: 'rgba(51,131,112,0.08)', blue: 'rgba(67,107,157,0.08)', none: 'rgba(0,0,0,0)'},

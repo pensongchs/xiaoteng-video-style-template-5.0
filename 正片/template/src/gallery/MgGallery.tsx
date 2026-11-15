@@ -1,3 +1,4 @@
+import {previewShot} from './preview-media';
 import React from 'react';
 import {AbsoluteFill, Sequence, getInputProps} from 'remotion';
 import {Fonts} from '../style/components';
@@ -12,7 +13,7 @@ export const MgGallery: React.FC = () => {
   return <AbsoluteFill style={{background: COLOR.ink}}><Fonts />
   {shots.map((s, i) => { const inT = i ? TRANSITIONS[(i - 1) % TRANSITIONS.length] : null; const outT = i < shots.length - 1 ? TRANSITIONS[i % TRANSITIONS.length] : null;
     return <Sequence key={s.id} from={i * G_SHOT} durationInFrames={G_SHOT + (outT?.dur ?? 0)} premountFor={30}>
-      <Transition d={G_SHOT} inT={inT} outT={outT} z={i}><ShotView s={s} dur={G_SHOT} exampleData={!String(s.layout).startsWith('outro')} /></Transition>
+      <Transition d={G_SHOT} inT={inT} outT={outT} z={i}><ShotView s={previewShot(s)} dur={G_SHOT} exampleData={!String(s.layout).startsWith('outro')} /></Transition>
     </Sequence>; })}
 </AbsoluteFill>;
 };

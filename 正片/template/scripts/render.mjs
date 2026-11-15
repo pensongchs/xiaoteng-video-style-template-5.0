@@ -4,11 +4,13 @@
 //   npm run render -- --out=out/xxx.mp4    → 指定输出
 //   npm run render -- --no-subs           → 不烧字幕；--no-highlight → 字幕不做当前词高亮
 //   npm run studio                         → 打开 Remotion Studio 预览
+import {existsSync,readFileSync} from 'node:fs';
 import {remotionCli} from './_util.mjs';
 import {ensureEpisode} from './episode.mjs';
 const a = process.argv.slice(2);
 const get = (k) => a.find((x) => x.startsWith(`--${k}=`))?.split('=').slice(1).join('=');
-const browser = process.env.REMOTION_BROWSER ? [`--browser-executable=${process.env.REMOTION_BROWSER}`] : [];
+const browserPath=process.env.REMOTION_BROWSER_EXECUTABLE||process.env.REMOTION_BROWSER||(existsSync('.runtime/browser.json')?JSON.parse(readFileSync('.runtime/browser.json','utf8')).path:null);
+const browser=browserPath?[`--browser-executable=${browserPath}`]:[];
 ensureEpisode(); // 音频 / 字幕有更新就重新准备
 if (a.includes('--studio')) process.exit(remotionCli(['studio', 'src/index.ts', ...browser]).status ?? 0);
 const out = get('out') || 'out/成片.mp4';

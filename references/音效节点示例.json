@@ -1,0 +1,37 @@
+{
+  "durationMs": 7700,
+  "beats": [
+    {
+      "atMs": 80,
+      "type": "softBass"
+    },
+    {
+      "atMs": 892,
+      "type": "whoosh"
+    },
+    {
+      "atMs": 1480,
+      "type": "softBass"
+    },
+    {
+      "atMs": 2151,
+      "type": "whoosh"
+    },
+    {
+      "atMs": 3320,
+      "type": "tick"
+    },
+    {
+      "atMs": 4500,
+      "type": "glassTap"
+    },
+    {
+      "atMs": 5020,
+      "type": "softBass"
+    },
+    {
+      "atMs": 6720,
+      "type": "glassTap"
+    }
+  ]
+}

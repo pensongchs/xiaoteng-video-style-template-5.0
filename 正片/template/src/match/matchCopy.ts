@@ -1,6 +1,7 @@
 /** 文案 → 画面。纯计算：意图、容量、反重复、色调。不截图。 */
 import rules from '../../match_rules.json' with {type: 'json'};
 import {ESTATE_LAYOUTS} from '../style/layouts.ts';
+import {diversityFaults,STRUCTURES,NEEDS_EVIDENCE} from './diversity.ts';
 
 export const LAYOUT_KEY: Record<string, string> = {
   'orig:titleFloat': 'titleFloat', 'orig:bareNumber': 'bareNumber', 'orig:splitVs': 'splitVs', 'orig:timeline': 'timeline',
@@ -106,7 +107,7 @@ const scoreIntents = (text: string, shot: ShotIn, index: number, total: number) 
 const rankIntents = (scores: Record<string, number>) => Object.entries(scores)
   .sort((a, b) => b[1] - a[1] || rules.priority.indexOf(a[0]) - rules.priority.indexOf(b[0]));
 
-type Used = {counts: Record<string, number>; at: Record<string, number>; newMax: number; forceOff: boolean; ignoreRecent: boolean; neu: number; estate: number; total: number; index: number};
+type Used = {counts: Record<string, number>; at: Record<string, number>; newMax: number; forceOff: boolean; ignoreRecent: boolean; neu: number; estate: number; total: number; index: number;previous:string[]};
 
 const choose = (intent: string, shot: ShotIn, index: number, used: Used, hist: History, seed: number, evidenced: boolean): {key: string; score: number; status: Pick['status']; note?: string} => {
   const spec = (rules.intents as any)[intent];
@@ -119,12 +120,12 @@ const choose = (intent: string, shot: ShotIn, index: number, used: Used, hist: H
   const hard = (key: string, relax: 'none' | 'topic' | 'newmax') => {
     const name = LAYOUT_KEY[key] ?? key;
     if (!fits(key, shot)) return false;
-    if (!evidenced && DATA_CHARTS.has(name)) return false;
+    if (!evidenced && NEEDS_EVIDENCE.has(name)) return false;
     if (BANNED.test(shot.title ?? '') || BANNED.test(shot.text)) return false;
     const prev = used.at[name];
     if (prev != null && index - prev < 3) return false;
     const fam = family(key);
-    const max = fam === 'new' ? (relax === 'newmax' ? 2 : used.newMax) : fam === 'outro' ? 1 : rules.anti_repeat.layout_max_per_episode.orig;
+    const max = fam === 'new' ? used.newMax : fam === 'outro' ? 1 : rules.anti_repeat.layout_max_per_episode.orig;
     if ((used.counts[name] ?? 0) >= max) return false;
     if (!used.forceOff && relax === 'none' && rules.anti_repeat.same_topic_signature_force_alternate && hist.signature && lastForIntent.has(name) && keys.length > 1) return false;
     return true;
@@ -137,15 +138,16 @@ const choose = (intent: string, shot: ShotIn, index: number, used: Used, hist: H
     const late = used.index >= used.total - 4;
     if (used.total >= 8 && used.neu < 2 && late && key.startsWith('new')) bonus += 0.55;
     if (used.total >= 8 && used.estate < 2 && late && ESTATE.has(name)) bonus += 0.55;
-    if (key.startsWith('new') && used.neu >= 4) bonus -= 3;
+    bonus-=(used.counts[name]??0)*.8;
+    if(used.previous.length>=2&&STRUCTURES[name]===STRUCTURES[used.previous.at(-1)!]&&STRUCTURES[name]===STRUCTURES[used.previous.at(-2)!])bonus-=3;
     return (pool[key] ?? 0.5) * cap - recentHits * rules.anti_repeat.recent_episode_penalty.per_hit + bonus;
   };
   let relax: 'none' | 'topic' | 'newmax' = 'none';
   let cands = keys.filter((k) => hard(k, relax) && scoreOf(k) > 0);
   if (!cands.length) { used.ignoreRecent = true; cands = keys.filter((k) => hard(k, relax) && fits(k, shot)); }
   if (!cands.length) { relax = 'topic'; used.forceOff = true; cands = keys.filter((k) => hard(k, relax)); }
-  if (!cands.length) { relax = 'newmax'; cands = keys.filter((k) => hard(k, relax)); }
-  if (!cands.length) return {key: 'orig:titleFloat', score: 0, status: 'manual', note: '需人工'};
+
+  if (!cands.length) return {key: '', score: 0, status: 'manual', note: '没有满足语义、容量与重复约束的候选，须改分镜或选其他适配官方样式'};
   cands.sort((a, b) => scoreOf(b) - scoreOf(a));
   const best = scoreOf(cands[0]);
   const band = cands.filter((k) => best - scoreOf(k) <= 0.10);
@@ -159,7 +161,7 @@ export const matchEpisode = (shots: ShotIn[], meta: {episode?: string; title?: s
   const episodeNo = Number(meta.episode ?? 0) || 0;
   const usedMedia = new Set<string>();
   const total = shots.length;
-  const used: Used = {counts: {}, at: {}, newMax: 1, forceOff: false, ignoreRecent: false, neu: 0, estate: 0, total, index: 0};
+  const used: Used = {counts: {}, at: {}, newMax: 1, forceOff: false, ignoreRecent: false, neu: 0, estate: 0, total, index: 0,previous:[]};
   const intents = shots.map((shot, i) => {
     const scores = scoreIntents(shot.text, shot, i, total);
     const ranked = rankIntents(scores).filter(([, s]) => s > 0);
@@ -171,10 +173,11 @@ export const matchEpisode = (shots: ShotIn[], meta: {episode?: string; title?: s
     const banned = BANNED.test(shot.title ?? '') || BANNED.test(shot.text);
     const intent = intents[index].primary || 'hook';
     const spec = (rules.intents as any)[intent] ?? (rules.intents as any).hook;
-    const evidenced = shot.evidenced !== false && !banned;
+    const evidenced = shot.evidenced === true && !banned;
     used.index = index;
     const picked = choose(intents[index].primary || '', shot, index, used, hist, seed + index, evidenced);
-    const name = LAYOUT_KEY[picked.key] ?? 'titleFloat';
+    const name = LAYOUT_KEY[picked.key] ?? '';
+    used.previous.push(name);
     used.counts[name] = (used.counts[name] ?? 0) + 1;
     used.at[name] = index;
     if (picked.key.startsWith('new')) used.neu += 1;
@@ -195,18 +198,7 @@ export const matchEpisode = (shots: ShotIn[], meta: {episode?: string; title?: s
 };
 
 export const quotaFaults = (picks: Pick[]) => {
-  const faults: string[] = [];
-  const names = picks.map((p) => p.layout);
-  const kinds = new Set(names);
-  if (picks.length >= 8 && picks.length <= 12) {
-    if (kinds.size < rules.anti_repeat.min_layout_kinds_8to12_shots) faults.push(`版式种类 ${kinds.size}`);
-    const neu = names.filter((n) => KEY_OF[n]?.startsWith('new')).length;
-    const [lo, hi] = rules.anti_repeat.new_cards_per_episode;
-    if (neu < lo || neu > hi) faults.push(`新卡 ${neu} 不在 ${lo}–${hi}`);
-    const estate = names.filter((n) => ESTATE.has(n)).length;
-    if (estate < rules.anti_repeat.orig_estate9_min_per_episode) faults.push(`房产 MG ${estate}`);
-  }
-  names.forEach((n, i) => { if (i && n === names[i - 1]) faults.push(`相邻同版式 ${n}`); });
+  const faults: string[] = diversityFaults(picks);
   picks.forEach((p) => { if (p.tone.length > 2) faults.push('色调超过 2'); });
   const medias = picks.map((p) => p.media).filter(Boolean) as string[];
   if (new Set(medias).size !== medias.length) faults.push('同期素材复用');

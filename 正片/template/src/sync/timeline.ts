@@ -4,7 +4,7 @@ export const FPS = 30;
 /** 毫秒 → 帧：F(ms) = ceil(ms × 30 / 1000) */
 export const F = (ms: number) => Math.ceil((ms * FPS) / 1000);
 /** 最后一镜在音频结束后再留的帧数（让片尾停稳） */
-export const TAIL = 15;
+export const TAIL = 0;
 /** 给入场缓动两帧起动时间，让口播起音时元素已可见。 */
 export const entranceAt = (frame: number | undefined, fallback: number) =>
   frame == null ? fallback : Math.max(0, frame - 2);

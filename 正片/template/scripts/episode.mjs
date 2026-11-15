@@ -45,7 +45,7 @@ export const prepare = (name, {quiet = false} = {}) => {
 /** 其他脚本调用：沿用当前期名，音频没拷贝或输入更新过就重建 */
 export const ensureEpisode = () => {
   let name = 'demo'; let stale = true;
-  if (existsSync(OUT)) { try { const j = JSON.parse(readFileSync(OUT, 'utf8')); name = j.name || name;
+  if (existsSync(OUT)) { try { const j = JSON.parse(readFileSync(OUT, 'utf8')); if(j.previewOnly&&existsSync(join('public',j.audio)))return j;name = j.name || name;
     const dir = join('episodes', name); const t = statSync(OUT).mtimeMs;
     stale = !existsSync(join('public', j.audio || '')) || readdirSync(dir).some((f) => statSync(join(dir, f)).mtimeMs > t); } catch {} }
   return stale ? prepare(name, {quiet: false}) : JSON.parse(readFileSync(OUT, 'utf8'));

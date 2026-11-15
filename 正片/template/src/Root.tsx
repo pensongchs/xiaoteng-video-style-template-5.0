@@ -1,4 +1,6 @@
 import React from 'react';
+import {Opening} from './opening/Opening';
+import {openingConfig} from './opening/openingConfig';
 import {Composition} from 'remotion';
 import {Demo, DEMO_FRAMES} from './demo/Demo';
 import {ContactSheet} from './ContactSheet';
@@ -9,6 +11,7 @@ import {MgGallery, GALLERY_FRAMES} from './gallery/MgGallery';
 import {MgGalleryRe10, RE10_FRAMES} from './gallery/MgGalleryRe10';
 import {MgGalleryNew, NEW_GALLERY_FRAMES} from './gallery/MgGalleryNew';
 export const Root: React.FC = () => (<>
+  <Composition id="Opening" component={Opening} durationInFrames={openingConfig.durationInFrames} fps={50} width={1920} height={1080}/>
   <Composition id="Style50-Demo" component={Demo} durationInFrames={DEMO_FRAMES} fps={30} width={1920} height={1080} />
   <Composition id="ContactSheet" component={ContactSheet as any} durationInFrames={1} fps={30} width={1328}
     height={392} defaultProps={{files: [] as string[]}}

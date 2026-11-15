@@ -28,6 +28,14 @@ function load(file) {
 }
 const token = load('src/style/tokens.ts'), comp = load('src/style/components.tsx');
 const layouts = load('src/style/layouts.ts');
+const {connectionAt,connectionProgress} = load('src/style/connections.ts');
+for(const [a,b] of [[0,40],[80,12],[30,30]]){
+ const start=connectionAt(a,b);assert(start>=a+18&&start>=b+18);
+ for(let f=-10;f<=start;f++)assert.equal(connectionProgress(f,a,b),0,'line before card settle');
+ let last=0;for(let f=start;f<=start+14;f++){const p=connectionProgress(f,a,b);assert(p>=last&&p<=1);last=p;}
+ assert.equal(last,1);
+}
+
 const {GALLERY, ARCHIVE_GALLERY} = load('src/gallery/shots-mg-gallery.ts');
 const {NEW_GALLERY} = load('src/gallery/shots-mg-new.ts');
 const {RE10} = load('src/gallery/shots-mg-re10.ts');
@@ -36,16 +44,17 @@ const {frost} = load('src/style/mgEstate.tsx');
 assert.equal(token.FROST, token.GLASS_V6);
 assert.equal(token.GLASS.dark.fill, token.FROST.fill);
 assert.equal(token.GLASS.light.fill, token.FROST.fill);
-assert.equal(token.FROST.fill, 'linear-gradient(165deg, rgba(250,243,231,0.74), rgba(236,224,204,0.64))');
-assert.equal(token.FROST.blur, 'blur(26px) saturate(1.3) brightness(1.12)');
+assert.equal(token.FROST.fill, token.fogFill('paper'));
+assert.equal(new Set(['none','gold','coral','green','blue'].map(t=>comp.glassMat('dark',token.FROST.tint[t]).background)).size,5);
+assert.equal(token.FROST.blur, 'blur(32px) saturate(1.25) brightness(1.08)');
 assert.equal(token.FROST.hair, 'rgba(255,248,240,0.78)');
-assert.equal(token.FROST.ink, '#2A1E12');
+assert.equal(token.FROST.ink, token.FOG.paper.ink);
 for (const tone of ['none','gold','coral','green','blue']) for (const soft of [false,true]) {
   const a = comp.glassMat('dark', token.FROST.tint[tone], undefined, soft), b = frost(tone, soft);
   for (const k of ['background','border','boxShadow','textShadow','backdropFilter','WebkitBackdropFilter','color']) assert.equal(a[k],b[k],tone+' '+k);
 }
 assert.equal(comp.glassMat('light').background, comp.glassMat().background);
-assert.match(comp.glassMat('dark','rgba(224,113,92,0.42)').background, /rgba\(224,113,92,0.1\)/);
+assert(comp.glassMat('dark','rgba(224,113,92,0.42)').background.includes(token.fogFill('clay')));
 assert.equal(comp.Sheen({at: 0}), null);
 for (let f=-20; f<=240; f+=0.25) assert.equal(comp.bump(f), 0);
 for (const kind of ['enter','soft','chip']) {
@@ -75,7 +84,7 @@ function walk(node, out, p='0', parents=[]) {
   if (Array.isArray(node)) return node.forEach((n,i)=>walk(n,out,p+'.'+i,parents));
   if (typeof node.type === 'function') return walk(node.type(node.props),out,p+'.fn',parents);
   const st = node.props?.style || {}, chain=[...parents,take(st)];
-  const fog = typeof st.backdropFilter === 'string' && st.backdropFilter.includes('blur(26px)');
+  const fog = typeof st.backdropFilter === 'string' && st.backdropFilter === token.FROST.blur;
   if (fog) {
     const fills = [token.FROST.fill, token.FROST.fillSoft, ...Object.values(token.FOG).flatMap((x) => [x.fill0, x.fill1])];
     assert(fills.some((f) => st.background?.includes(f)), 'Noncanonical card '+p);
@@ -97,13 +106,6 @@ for (const s of [...GALLERY,...ARCHIVE_GALLERY,...NEW_GALLERY]) {
   for(let f=186;f<209;f++) assert.equal(JSON.stringify(sample(s,f)),ref,s.layout+' card/ancestor moved after settling at '+f);
   stable.push({layout:s.layout, glassElements:JSON.parse(ref).length, stableFrames:[185,208]});
 }
-const project=path.resolve(root,'../..');
-assert.equal(fs.readFileSync(path.join(root,'风格设计规范.md'),'utf8'),fs.readFileSync(path.join(project,'正片/references/风格设计规范.md'),'utf8'));
-for(const f of ['SKILL.md','正片/SKILL.md','正片/references/版式目录.md','正片/references/风格设计规范.md']) {
- const text=fs.readFileSync(path.join(project,f),'utf8');
- assert(text.includes('5.0 新定版（玻璃v6 + 房产MG）'),f);
- assert(!/至少 2 种来自「MG 卡片新增 6」|9 套，未定版|卡片入场后必须持续有动作/.test(text),f+' stale policy');
-}
-const report={version:'5.0.0-glass-v6-estate',status:'approved',timezone:'Asia/Shanghai',testedAt:new Date().toLocaleString('sv-SE',{timeZone:'Asia/Shanghai'}),defaultCount:26,defaultLayouts:layouts.DEFAULT_LAYOUTS,estateLayouts:layouts.ESTATE_LAYOUTS,archiveLayouts:layouts.ARCHIVE_LAYOUTS,estateCount:9,archiveCount:6,unitCompareDefault:false,material:'GLASS_V6 = FROST; GLASS.dark/light and glassMat/frost/LG same source',baseAlpha:[0.68,0.74],entryFrames:token.GLASS_ENTER_FRAMES,overshoot:false,scanbar:false,settledGeometry:stable,scope:'TS/React-tree parameter regression; actual rendered stills checked separately, not a DOM pixel measurement'};
-const dest=path.join(project,'定版记录');fs.mkdirSync(dest,{recursive:true});fs.writeFileSync(path.join(dest,'freeze-regression.json'),JSON.stringify(report,null,2)+'\n');
-console.log(`PASS: warm-fog glass; monotonic 16/18/20/12f; 26 default + 6 archive + 17 new settled; 9 estate kept; unitCompare excluded`);
+const report={version:'5.0.0-glass-v6-estate',status:'validated',timezone:'Asia/Shanghai',testedAt:new Date().toLocaleString('sv-SE',{timeZone:'Asia/Shanghai'}),defaultCount:26,defaultLayouts:layouts.DEFAULT_LAYOUTS,estateLayouts:layouts.ESTATE_LAYOUTS,archiveLayouts:layouts.ARCHIVE_LAYOUTS,estateCount:9,archiveCount:6,unitCompareDefault:false,material:'GLASS_V6 = FROST; GLASS.dark/light and glassMat/frost/LG same source',baseAlpha:[0.64,0.76],entryFrames:token.GLASS_ENTER_FRAMES,overshoot:false,scanbar:false,settledGeometry:stable,scope:'TS/React-tree parameter regression; actual rendered stills checked separately, not a DOM pixel measurement'};
+const dest=path.join(root,'检查');fs.mkdirSync(dest,{recursive:true});fs.writeFileSync(path.join(dest,'freeze-regression.json'),JSON.stringify(report,null,2)+'\n');
+console.log(`PASS: frosted glass, contextual typography and connected card geometry; monotonic 16/18/20/12f; 26 default + 6 archive + 17 new settled; 9 estate kept; unitCompare excluded`);

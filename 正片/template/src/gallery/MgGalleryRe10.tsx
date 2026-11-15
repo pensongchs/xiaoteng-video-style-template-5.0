@@ -1,3 +1,4 @@
+import {previewShot} from './preview-media';
 // 房产 MG 已定 9 套 v6：每套 4.5 秒，仅本 gallery 用 10 帧柔和叠化；无扫光、无镜头回弹。
 import React from 'react';
 import {AbsoluteFill, Sequence, useCurrentFrame} from 'remotion';
@@ -12,6 +13,6 @@ const GalleryDissolve: React.FC<{first: boolean; children: React.ReactNode}> = (
 };
 export const MgGalleryRe10: React.FC = () => <AbsoluteFill style={{background: COLOR.ink}}><Fonts />
   {RE10.map((s, i) => <Sequence key={s.id} from={i * R_SHOT} durationInFrames={R_SHOT + (i < RE10.length - 1 ? 10 : 0)} premountFor={30}>
-    <GalleryDissolve first={!i}><ShotView s={s} dur={R_SHOT} exampleData /></GalleryDissolve>
+    <GalleryDissolve first={!i}><ShotView s={previewShot(s)} dur={R_SHOT} exampleData /></GalleryDissolve>
   </Sequence>)}
 </AbsoluteFill>;

@@ -1,0 +1,28 @@
+{
+  "revision": "5.0-2026-11-16",
+  "baseline": "买房先做减法再做加法",
+  "layoutsRendered": 43,
+  "openingRendered": {
+    "frames": 108,
+    "fps": 50,
+    "decode": "passed"
+  },
+  "checks": [
+    "Skill结构",
+    "TypeScript",
+    "版式/字体实测/几何约束",
+    "43款稳定区间与材质回归",
+    "实际10镜样例选版",
+    "20镜多样性与重复拦截",
+    "新建工程和缺失字体下载SHA256",
+    "片头独立安装与环境检查"
+  ],
+  "previewBytes": 3162838,
+  "environment": "macOS arm64 / Node24 / 锁定Remotion4.0.484",
+  "scope": "代表帧+片头及新建工程短段渲染；未在Windows电脑实际渲染，也不等同于用户人工认可",
+  "newProjectRender": {
+    "frames": 75,
+    "fps": 30,
+    "status": "rendered and decoded"
+  }
+}

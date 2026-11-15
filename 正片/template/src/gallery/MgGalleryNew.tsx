@@ -1,3 +1,4 @@
+import {previewShot} from './preview-media';
 import React from 'react';
 import {AbsoluteFill, Sequence} from 'remotion';
 import {Fonts} from '../style/components';
@@ -13,7 +14,7 @@ export const NEW_GALLERY_FRAMES = N_SHOT * SHOTS.length;
 export const MgGalleryNew: React.FC = () => (
   <AbsoluteFill style={{background: COLOR.ink}}><Fonts />
     {SHOTS.map((s, i) => <Sequence key={s.id} from={i * N_SHOT} durationInFrames={N_SHOT} premountFor={30}>
-      <ShotView s={s} dur={N_SHOT} exampleData={!String(s.layout).startsWith('outro')} />
+      <ShotView s={previewShot(s)} dur={N_SHOT} exampleData={!String(s.layout).startsWith('outro')} />
     </Sequence>)}
   </AbsoluteFill>
 );

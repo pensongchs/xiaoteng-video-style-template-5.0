@@ -1,14 +1,18 @@
-// 暖雾磨砂新增 17 款。停稳坐标来自 scenes.ts；入场用 18 帧 quint，到位后不再移动。
+// 磨砂玻璃扩展17款。停稳坐标来自 scenes.ts；入场用 18 帧 quint，到位后不再移动。
 // 整组放在同一个透视平面上，连线和卡边一起侧转，避免线头和卡片错开。
 import React from 'react';
 import {useCurrentFrame} from 'remotion';
-import {glassMat} from './components';
+import {glassMat, GlassUnderlay, GlassEdge} from './components';
 import {DEPTH, FONT, FOG, FROST, fogFill, glassEnter, type FogTone} from './tokens';
 import {layoutRects} from './layouts.ts';
-import {sceneOf, type CardGeom, type TextRun} from './scenes.ts';
+import {sceneOf, type CardGeom, type TextRun, type Scene} from './scenes.ts';
 import {layoutPlan, planById, type Plan} from './floorplans.ts';
 import type {Pt} from './geom.ts';
 import type {Rect} from './grid.ts';
+import {PropertyArt} from './illustrations';
+import {PhotoCutout} from './PhotoCutout';
+import {GlassArrow} from './GlassArrow';
+import {connectionProgress} from './connections';
 
 export type Starts = (i: number) => number;
 const fogStyle = (tone: FogTone): React.CSSProperties => ({
@@ -39,7 +43,8 @@ const Figure: React.FC<{x: number; y: number; w: number; h: number; color: strin
   </div>;
 };
 
-const CardFace: React.FC<{card: CardGeom; p: number; i: number; yaw: number}> = ({card, p, i, yaw}) => {
+const CardFace: React.FC<{card: CardGeom; p: number; i: number; yaw: number; starts?: number[]}> = ({card, p, i, yaw, starts}) => {
+  const frame = useCurrentFrame();
   const xs = card.poly.map((pt) => pt[0]), ys = card.poly.map((pt) => pt[1]);
   const left = Math.min(...xs), top = Math.min(...ys);
   const width = Math.max(...xs) - left, height = Math.max(...ys) - top;
@@ -49,26 +54,32 @@ const CardFace: React.FC<{card: CardGeom; p: number; i: number; yaw: number}> = 
   const face: React.CSSProperties = rect
     ? {borderRadius: softRadius(width, height), overflow: 'hidden'}
     : {clipPath: clip, border: 'none', boxShadow: `inset 0 1.5px 0 ${FROST.top}, inset 0 -14px 20px ${FROST.bottom}`,
-      filter: 'drop-shadow(0 16px 12px rgba(55,34,14,0.42)) drop-shadow(0 0 22px rgba(196,154,90,0.38))'};
+      filter: 'drop-shadow(0 12px 12px rgba(16,43,60,0.28))'};
   const ink = FOG[card.tone].ink;
-  return <div style={{position: 'absolute', left, top, width, height, overflow: 'visible', opacity: Math.min(1, p), zIndex: 2 + i,
+  return <div data-mg-card={card.id} style={{position: 'absolute', left, top, width, height, overflow: 'visible', borderRadius:36, boxShadow:FROST.shadow, opacity: Math.min(1, p), zIndex: 2 + i,
     transform: `translateY(${(1 - p) * 26}px) translateZ(${liftOf(card.id, i)}px) rotateY(${yaw}deg)`, transformOrigin: '50% 58%', transformStyle: 'preserve-3d'}}>
     <div style={{position: 'absolute', left: width * 0.1, top: height - 8, width: width * 0.8, height: 34, borderRadius: '50%', pointerEvents: 'none',
-      background: 'radial-gradient(ellipse at center, rgba(32,18,6,0.55), rgba(32,18,6,0) 70%)', filter: 'blur(6px)'}} />
-    <div style={{position: 'absolute', inset: 0, ...fogStyle(card.tone), ...face}}>
+      background: 'radial-gradient(ellipse at center, rgba(12,39,57,0.30), rgba(12,39,57,0) 70%)', filter: 'blur(6px)'}} />
+    <div style={{position: 'absolute', inset: 0, ...face}}><GlassUnderlay r={{x:left,y:top,w:width,h:height}}/><div style={{position:'absolute',inset:0,...fogStyle(card.tone),borderRadius:'inherit'}}/><GlassEdge radius={36}/>
       {card.id === 'people' && card.marks?.map((m, k) => <Figure key={k} x={m.x - left} y={m.y - top} w={m.w} h={m.h} color={FIG[k % 4]} />)}
     </div>
+    {card.id==='doc'&&<svg data-deco style={{position:'absolute',left:36,top:110,width:width*.48,height:height-150}} viewBox="0 0 300 380">
+      {[0,1,2,3,4,5].map(i=><g key={i}><rect x="0" y={20+i*44} width={i%2?195:250} height="7" rx="3.5" fill="#8C775C" opacity=".30"/>{i===2&&<rect x="-8" y={12+i*44} width="270" height="24" rx="7" fill="#E3B76A" opacity=".30"/>}</g>)}
+      <path d="M20 330 Q55 300 65 330 T120 324" stroke="#8C775C" strokeWidth="3" fill="none"/><rect x="160" y="302" width="74" height="54" rx="5" fill="none" stroke="#AF6551" strokeWidth="3" opacity=".65"/>
+    </svg>}
     {!rect && <svg style={{position: 'absolute', inset: 0, width, height, overflow: 'visible', pointerEvents: 'none'}}>
       <polygon points={local} fill="none" stroke="rgba(150,176,186,0.45)" strokeWidth={3} />
       <polygon points={local} fill="none" stroke="rgba(255,252,246,0.9)" strokeWidth={1.5} />
     </svg>}
+    {card.visual && <div style={{position:'absolute',left:card.visual.box.x-left,top:card.visual.box.y-top,width:card.visual.box.w,height:card.visual.box.h,opacity:p}}><PhotoCutout src={card.visual.src} kind={card.visual.kind} color={FOG[card.tone].accent}/></div>}
     {card.texts.map((t, k) => {
       const step = isStep(t);
       const room = t.role === 'room';
       return <div key={k} data-role={t.role === 'body' ? 'body' : t.role === 'room' ? 'room' : 'label'} data-fit="card" style={{
         position: 'absolute', left: t.box.x - left, top: t.box.y - top, width: t.box.w, height: t.box.h,
+        opacity: starts?.[k] == null ? 1 : glassEnter(frame, starts[k], 'chip'),
         display: 'flex', alignItems: 'center', justifyContent: t.align === 'center' || step || room ? 'center' : 'flex-start',
-        boxSizing: 'border-box', whiteSpace: 'nowrap', lineHeight: 1.15,
+        boxSizing: 'border-box', whiteSpace: 'nowrap', lineHeight: 1.3,
         fontFamily: t.role === 'num' ? FONT.num : FONT.body, fontWeight: 700, fontSize: t.size,
         letterSpacing: t.role === 'num' ? -1 : step ? 0.5 : 0,
         color: step ? '#2A1E12' : ink,
@@ -76,30 +87,26 @@ const CardFace: React.FC<{card: CardGeom; p: number; i: number; yaw: number}> = 
         borderRadius: step ? 999 : room ? 18 : 0,
         background: step ? 'linear-gradient(180deg, #F8E7C4, #E0C08A)' : room ? 'rgba(255,252,246,0.46)' : 'transparent',
         border: room ? '1px solid rgba(42,30,18,0.14)' : 'none',
-        boxShadow: step ? '0 10px 16px rgba(60,36,14,0.32), inset 0 1.5px 0 rgba(255,252,246,0.9)' : room ? 'inset 0 1px 0 rgba(255,252,246,0.7)' : 'none',
+        boxShadow: step ? '0 8px 14px rgba(6,22,36,0.28), inset 0 1.5px 0 rgba(255,252,246,0.9)' : room ? 'inset 0 1px 0 rgba(255,252,246,0.7)' : 'none',
       }}>{t.text}</div>;
     })}
   </div>;
 };
 
-const Lines: React.FC<{sceneName: string; p: number}> = ({sceneName, p}) => {
-  const scene = sceneOf(sceneName);
-  return <svg style={{position: 'absolute', left: 0, top: 0, width: 1920, height: 1080, overflow: 'visible', pointerEvents: 'none'}}>
-    {scene.lines.map((ln) => {
-      const d = ln.pts.map((pt, i) => `${i ? 'L' : 'M'}${pt[0]},${pt[1]}`).join(' ');
-      const path = ln.d ?? d;
-      const end = ln.pts[ln.pts.length - 1];
-      const road = ln.width >= 12;
-      const drawn = ln.d ? 1 : p;
-      return <g key={ln.id} opacity={ln.d ? 1 : undefined}>
-        <path d={path} fill="none" stroke={road ? '#C4A15A' : (ln.color ?? '#C4A15A')} strokeWidth={ln.width} strokeLinecap="round" strokeLinejoin="round"
-          pathLength={ln.d ? undefined : 1} strokeDasharray={ln.d ? undefined : '1 1'} strokeDashoffset={ln.d ? undefined : 1 - drawn} />
-        {road && <path d={path} fill="none" stroke="#F8E8C8" strokeWidth={ln.width * 0.42} strokeLinecap="round" pathLength={ln.d ? undefined : 1} strokeDasharray={ln.d ? undefined : '1 1'} strokeDashoffset={ln.d ? undefined : 1 - drawn} />}
-        {ln.id === 'toHouse' && <polygon points={`${end[0]},${end[1]} ${end[0] - 16},${end[1] - 7} ${end[0] - 16},${end[1] + 7}`} fill="#C4A15A" opacity={p} />}
-        {ln.dot && <circle cx={end[0]} cy={end[1]} r={4} fill={ln.color ?? '#C4A15A'} opacity={p} />}
-      </g>;
-    })}
-  </svg>;
+const Lines: React.FC<{scene:Scene;st:Starts}> = ({scene,st}) => {
+ const f=useCurrentFrame();
+ return <svg data-deco style={{position:'absolute',left:0,top:0,width:1920,height:1080,overflow:'visible',pointerEvents:'none'}}>
+  {scene.lines.map(ln=>{
+   const from=ln.fromCard?scene.cards.findIndex(c=>c.id===ln.fromCard):Math.max(0,(ln.beat??1)-1),to=ln.toCard?scene.cards.findIndex(c=>c.id===ln.toCard):Math.min(scene.cards.length-1,ln.beat??1);
+   const p=ln.kind==='diagram'?glassEnter(f,st(0),'shaped'):connectionProgress(f,st(Math.max(0,from)),st(Math.max(0,to))),path=ln.d??ln.pts.map((pt,i)=>`${i?'L':'M'}${pt[0]},${pt[1]}`).join(' '),end=ln.pts.at(-1)!,road=ln.width>=12;
+   return <g key={ln.id} opacity={p}>
+    <path d={path} fill="none" stroke="rgba(84,56,27,.20)" strokeWidth={ln.width+3} strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray="1 1" strokeDashoffset={1-p}/>
+    <path d={path} fill="none" stroke={road?'#BED7E5':'rgba(246,224,184,.94)'} strokeWidth={ln.width} strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray="1 1" strokeDashoffset={1-p}/>
+    {road&&<path d={path} fill="none" stroke="rgba(255,255,255,.7)" strokeWidth={ln.width*.35} strokeLinecap="round" pathLength={1} strokeDasharray="1 1" strokeDashoffset={1-p}/>}
+    {ln.dot&&p>.98&&<circle cx={end[0]} cy={end[1]} r={3.5} fill="#F2DCB7" stroke="rgba(144,106,58,.7)" strokeWidth={1.5}/>}
+   </g>;
+  })}
+ </svg>;
 };
 
 const depthFor = (layout: string) => layout === 'planSplit'
@@ -252,20 +259,24 @@ const SectionFig: React.FC<{p: number}> = ({p}) => {
   </svg>;
 };
 
-export const NewCardView: React.FC<{layout: string; st: Starts}> = ({layout, st}) => {
+const ParkingFig:React.FC<{p:number}>=({p})=>{const r=layoutRects('parkingLines').lot;return <div data-deco style={{position:'absolute',left:r.x+16,top:r.y+40,width:r.w-32,height:r.h-80,...glassMat(),borderRadius:36,opacity:p}}><svg viewBox="0 0 1000 540" style={{width:'100%',height:'100%'}}><path d="M40 60H780M40 440H780" stroke="#AC916A" strokeWidth="3"/>{[0,1,2].map(i=><g key={i} transform={`translate(${90+i*210},145)`}><rect x="0" y="0" width="118" height="210" rx="42" fill={i===1?'#DAC296':'#CFD3C4'} stroke="#9B8B73" strokeWidth="2"/><rect x="14" y="44" width="90" height="96" rx="20" fill="#F7F1E4" opacity=".70"/><path d="M6 30H112M6 176H112" stroke="#FDF8EC" strokeWidth="3"/></g>)}</svg></div>};
+
+export const NewCardView: React.FC<{layout: string; st: Starts; data?: any; textAt?: (key: string) => number}> = ({layout, st, data, textAt}) => {
   const f = useCurrentFrame();
-  const scene = sceneOf(layout);
+  const scene = sceneOf(layout, data);
   const p0 = glassEnter(f, st(0), 'shaped');
   const depth = depthFor(layout);
   return <Stage layout={layout}>
+    {layout==='parkingLines'&&<ParkingFig p={p0}/>}
     {layout === 'buildingSection' && <SectionFig p={p0} />}
     {layout === 'paymentCup' && <CupFig p={p0} />}
-    <Lines sceneName={layout} p={p0} />
+    <Lines scene={scene} st={st} />
     {scene.planId && <FloorFig plan={planById(scene.planId)} rect={layoutRects('planSplit').plan} p={p0} />}
     {scene.cards.filter((c) => c.id !== 'cup').map((c) => {
       const i = scene.cards.indexOf(c);
-      return <CardFace key={c.id} card={c} p={glassEnter(f, st(i), 'shaped')} i={i} yaw={depth.yaw} />;
+      return <CardFace key={c.id} card={c} p={glassEnter(f, st(i), 'shaped')} i={i} yaw={depth.yaw} starts={data?.textAnchors?.[c.id]?.map((key: string) => textAt?.(key) ?? 0)} />;
     })}
+    {layout === 'slashCompare' && <GlassArrow x={layoutRects('slashCompare').left.x+layoutRects('slashCompare').left.w+8} y={layoutRects('slashCompare').left.y+layoutRects('slashCompare').left.h/2} w={layoutRects('slashCompare').right.x-layoutRects('slashCompare').left.x-layoutRects('slashCompare').left.w-16} progress={connectionProgress(f,st(0),st(1))}/>}
     {layout === 'archLight' && <Sun p={p0} />}
   </Stage>;
 };

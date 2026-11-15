@@ -5,6 +5,8 @@ export type Num = {label: string; value: number; dec?: number; sep?: boolean; un
 export type TimelineWindow = {label: string; src: string};
 export type Shot = {
   id: string; layout: LayoutName;
+  /** 明确的示例数据标记。正式数据依据另在episode-plan中登记。 */
+  example?:boolean;
   /** 本镜从哪句口播开始：cue=字幕序号(1 起) / text=句中文字 / ms=毫秒。第一镜固定从 0 开始 */
   at?: {cue?: number; text?: string; ms?: number};
   /** 动效锚点：键 → 对应短句的开头、关键词起音或字幕序号。元素随口播开始入场 */

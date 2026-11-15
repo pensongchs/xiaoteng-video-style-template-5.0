@@ -1,0 +1,303 @@
+[
+  {
+    "layout": "quoteStack",
+    "file": "quoteStack.jpg",
+    "frame": 140,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "mediaRows",
+    "file": "mediaRows.jpg",
+    "frame": 290,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "timeline",
+    "file": "timeline.jpg",
+    "frame": 440,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "titleFloat",
+    "file": "titleFloat.jpg",
+    "frame": 590,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "splitVs",
+    "file": "splitVs.jpg",
+    "frame": 740,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "bareNumber",
+    "file": "bareNumber.jpg",
+    "frame": 890,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "ringFeature",
+    "file": "ringFeature.jpg",
+    "frame": 1040,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "waitVs",
+    "file": "waitVs.jpg",
+    "frame": 1190,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "triadSoft",
+    "file": "triadSoft.jpg",
+    "frame": 1340,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "lineReveal",
+    "file": "lineReveal.jpg",
+    "frame": 1490,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "barGlow",
+    "file": "barGlow.jpg",
+    "frame": 1640,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "rankBars",
+    "file": "rankBars.jpg",
+    "frame": 1790,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "waffle",
+    "file": "waffle.jpg",
+    "frame": 1940,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "balance",
+    "file": "balance.jpg",
+    "frame": 2090,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "yearRing",
+    "file": "yearRing.jpg",
+    "frame": 2240,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "formulaCalc",
+    "file": "formulaCalc.jpg",
+    "frame": 2390,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "floorLadder",
+    "file": "floorLadder.jpg",
+    "frame": 2540,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "paymentSplit",
+    "file": "paymentSplit.jpg",
+    "frame": 2690,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "amenityOrbit",
+    "file": "amenityOrbit.jpg",
+    "frame": 2840,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "pitfallBoard",
+    "file": "pitfallBoard.jpg",
+    "frame": 2990,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "priceStep",
+    "file": "priceStep.jpg",
+    "frame": 3140,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "decisionFork",
+    "file": "decisionFork.jpg",
+    "frame": 3290,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "districtTags",
+    "file": "districtTags.jpg",
+    "frame": 3440,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "loanDial",
+    "file": "loanDial.jpg",
+    "frame": 3590,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "layerReveal",
+    "file": "layerReveal.jpg",
+    "frame": 3740,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "outroHost",
+    "file": "outroHost.jpg",
+    "frame": 3890,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "ticketStub",
+    "file": "ticketStub.jpg",
+    "frame": 140,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "indexTabs",
+    "file": "indexTabs.jpg",
+    "frame": 290,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "amenityPins",
+    "file": "amenityPins.jpg",
+    "frame": 440,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "slashCompare",
+    "file": "slashCompare.jpg",
+    "frame": 590,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "archLight",
+    "file": "archLight.jpg",
+    "frame": 740,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "paymentCup",
+    "file": "paymentCup.jpg",
+    "frame": 890,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "loanCurve",
+    "file": "loanCurve.jpg",
+    "frame": 1040,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "contractNote",
+    "file": "contractNote.jpg",
+    "frame": 1190,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "planSplit",
+    "file": "planSplit.jpg",
+    "frame": 1340,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "buildingSection",
+    "file": "buildingSection.jpg",
+    "frame": 1490,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "pitfallLens",
+    "file": "pitfallLens.jpg",
+    "frame": 1640,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "parkingLines",
+    "file": "parkingLines.jpg",
+    "frame": 1790,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "hexSteps",
+    "file": "hexSteps.jpg",
+    "frame": 1940,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "inspectTags",
+    "file": "inspectTags.jpg",
+    "frame": 2090,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "familyPlan",
+    "file": "familyPlan.jpg",
+    "frame": 2240,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "policyNotes",
+    "file": "policyNotes.jpg",
+    "frame": 2390,
+    "width": 960,
+    "height": 540
+  },
+  {
+    "layout": "qaBubbles",
+    "file": "qaBubbles.jpg",
+    "frame": 2540,
+    "width": 960,
+    "height": 540
+  }
+]

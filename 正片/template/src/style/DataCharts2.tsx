@@ -1,7 +1,9 @@
 // 第二组数据/MG 样式：排名条 / 方块格 / 天平 / 年份进度环 / 月供算式
 import React from 'react';
 import {Easing, interpolate, useCurrentFrame} from 'remotion';
-import {COLOR, FONT, MOTION} from './tokens';
+import {COLOR, FONT, FROST, MOTION} from './tokens';
+import {glassMat} from './components';
+import {PropertyArt} from './illustrations';
 import type {Rect} from './grid';
 const E = Easing.bezier(0.33, 0, 0.2, 1);
 const P = (f: number, a: number, d: number = MOTION.enter) => interpolate(f, [a, a + d], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: E});
@@ -97,21 +99,25 @@ export const YearRing: React.FC<{r: Rect; start: number; years: number; key1: nu
 };
 
 /** 5 月供算式 */
-export const FormulaCalc: React.FC<{r: Rect; start: number; terms: {v: string; k: string}[]; ops: string[]; result: number; unit: string; note: string}> = ({r, start, terms, ops, result, unit, note}) => {
-  const f = useCurrentFrame(); const rp = P(f, start + terms.length * 10 + 14, 30);
-  const shown = Math.round(result * rp).toLocaleString('en-US');
-  return <div className="txs" style={abs(r)}>
-    <div style={{position: 'absolute', left: 0, top: 40, width: r.w, display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between'}}>
-      {terms.map((t, i) => { const p = P(f, start + i * 10); return <React.Fragment key={i}>
-        <div style={{textAlign: 'center', opacity: p, transform: `translateY(${(1 - p) * -40}px)`}}>
-          <div style={{...num(76), whiteSpace: 'nowrap'}}>{t.v}</div><div style={{...lab(30, true), marginTop: 12}}>{t.k}</div></div>
-        {i < ops.length && <div style={{...num(64), color: COLOR.sub, opacity: P(f, start + i * 10 + 6), marginTop: 4}}>{ops[i]}</div>}
-      </React.Fragment>; })}
-    </div>
-    <div style={{position: 'absolute', left: 0, top: 250, width: r.w * P(f, start + terms.length * 10, 20), height: 2, background: 'rgba(244,238,228,0.3)'}} />
-    <div style={{position: 'absolute', left: 0, top: 300, width: r.w, display: 'flex', alignItems: 'baseline', justifyContent: 'center', opacity: P(f, start + terms.length * 10 + 10),
-      transform: `translateY(${(1 - P(f, start + terms.length * 10 + 10)) * 30}px)`}}>
-      <span style={{...lab(40), marginRight: 32}}>每月还款 ≈</span><span style={num(150, true)}>{shown}</span><span style={{...lab(44), marginLeft: 12}}>{unit}</span></div>
-    <div style={{position: 'absolute', left: 0, top: 520, width: r.w, textAlign: 'center', ...lab(28, true), opacity: rp}}>{note}</div>
-  </div>;
+export const FormulaCalc: React.FC<{r: Rect; start: number; terms: {v: string; k: string}[]; ops: string[]; result: number; unit: string; note: string; resultLabel?: string; noteSize?: number; termStarts?: number[]; resultStart?: number}> = ({r,start,terms,ops,result,unit,note,resultLabel='计算结果',termStarts,resultStart}) => {
+ const f=useCurrentFrame(),resultAt=resultStart??start+terms.length*10+14,rp=P(f,resultAt,16),shown=Math.round(result*rp).toLocaleString('en-US');
+ const leftW=r.w*.586,gap=90,cw=(leftW-gap*(terms.length-1))/terms.length,resultX=leftW+100,resultW=r.w-resultX;
+ return <div style={abs(r)}>
+  {terms.map((t,i)=>{const p=P(f,termStarts?.[i]??start+i*10),x=i*(cw+gap);return <React.Fragment key={i}>
+   <div style={{position:'absolute',left:x,top:92,width:cw,height:386,...glassMat('dark'),borderRadius:36,opacity:p,transform:`translateY(${(1-p)*28}px)`}}>
+    <div style={{position:'absolute',left:cw/2-64,top:26,width:128,height:100}}><PropertyArt kind={/天|小时/.test(t.k)?'clock':'calendar'} /></div>
+    <div style={{position:'absolute',left:20,top:142,width:cw-40,textAlign:'center',fontFamily:FONT.num,fontWeight:700,fontSize:terms.length>2?88:112,lineHeight:1.1,color:FROST.ink}}>{t.v}</div>
+    <div data-role="body" style={{position:'absolute',left:20,top:286,width:cw-40,textAlign:'center',fontFamily:FONT.body,fontWeight:700,fontSize:34,lineHeight:1.35,color:FROST.sub}}>{t.k}</div>
+   </div>
+   {i<ops.length&&<div style={{position:'absolute',left:x+cw,top:240,width:gap,textAlign:'center',fontFamily:FONT.num,fontSize:64,color:'#FFF8EC',textShadow:'0 3px 6px #071b2a',opacity:P(f,termStarts?.[i+1]??start+i*10+6)}}>{ops[i]}</div>}
+  </React.Fragment>;})}
+  <div style={{position:'absolute',left:leftW,top:240,width:100,textAlign:'center',fontFamily:FONT.num,fontSize:64,color:'#FFF8EC',textShadow:'0 3px 6px #071b2a',opacity:rp}}>=</div>
+  <div style={{position:'absolute',left:resultX,top:40,width:resultW,height:500,...glassMat('dark',FROST.tint.gold),borderRadius:40,opacity:rp,transform:`translateY(${(1-rp)*28}px)`}}>
+   <div style={{position:'absolute',left:32,top:30,width:resultW-64,fontFamily:FONT.body,fontWeight:700,fontSize:36,lineHeight:1.3,color:FROST.ink}}>{resultLabel.replace(/[≈=]\s*$/,'')}</div>
+   <div style={{position:'absolute',left:30,top:142,width:resultW-60,textAlign:'center',fontFamily:FONT.num,fontWeight:700,fontSize:150,lineHeight:1.1,color:'#65451F'}}>{shown}</div>
+   <div style={{position:'absolute',left:30,top:316,width:resultW-60,textAlign:'center',fontFamily:FONT.body,fontWeight:700,fontSize:40,lineHeight:1.3,color:FROST.ink}}>{unit}</div>
+   <div data-deco style={{position:'absolute',left:32,right:32,top:394,height:1,background:'rgba(50,39,21,.2)'}}/>
+   <div data-role="body" style={{position:'absolute',left:24,top:422,width:resultW-48,textAlign:'center',fontFamily:FONT.body,fontWeight:700,fontSize:34,lineHeight:1.3,color:FROST.ink}}>{note}</div>
+  </div>
+ </div>;
 };

@@ -23,10 +23,11 @@ const scale = (rgb: RGB, k: number): RGB => rgb.map((v) => Math.max(0, Math.min(
 
 /** 卡面 = 背景先 brightness 1.12，再叠填充（上沿 α.74、下沿 α.64 取更暗的下沿做保守对比）。 */
 export const cardFace = (bg: RGB, tone: FogTone = 'champ', lift = false): RGB => {
-  const fill = fogFill(tone, lift);
+  const fill = fogFill(tone, false);
   const parts = [...fill.matchAll(/rgba?\([^)]+\)/g)].map((m) => parseRgba(m[0]));
   const layer = parts[1] ?? parts[0];
-  return mix(layer.rgb, layer.a, scale(bg, 1.12));
+  const face=mix(layer.rgb, layer.a, scale(bg, 1.08));
+  return lift ? mix([237,247,252],0.35,face) : face;
 };
 
 export type TextMode = 'legacy' | 'tx2' | 'bar';

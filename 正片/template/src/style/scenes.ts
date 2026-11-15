@@ -4,8 +4,8 @@ import {cubic, rectPoly, roundPoly, type Box, type Pt} from './geom.ts';
 import type {FogTone} from './tokens.ts';
 
 export type TextRun = {text: string; size: number; role: 'title' | 'body' | 'label' | 'room' | 'num'; box: Box; align?: 'left' | 'center'};
-export type CardGeom = {id: string; poly: Pt[]; tone: FogTone; texts: TextRun[]; marks?: Box[]};
-export type LineGeom = {id: string; pts: Pt[]; width: number; anchor: 'both' | 'start' | 'end' | 'none'; kind: 'connector' | 'diagram'; color?: string; dot?: boolean};
+export type CardGeom = {id: string; poly: Pt[]; tone: FogTone; texts: TextRun[]; marks?: Box[]; visual?: {kind: string; box: Box; src?:string}};
+export type LineGeom = {id: string; pts: Pt[]; width: number; anchor: 'both' | 'start' | 'end' | 'none'; kind: 'connector' | 'diagram'; color?: string; dot?: boolean; d?: string; beat?:number; fromCard?:string; toCard?:string};
 export type Scene = {cards: CardGeom[]; lines: LineGeom[]; planId?: string};
 
 const box = (x: number, y: number, w: number, h: number): Box => ({x, y, w, h});
@@ -26,7 +26,7 @@ const archPoly = (b: Box): Pt[] => {
   const pts: Pt[] = [[b.x, b.y + b.h], [b.x + b.w, b.y + b.h]];
   const cx = b.x + b.w / 2, rad = b.w / 2, top = b.y + rad;
   for (let i = 0; i <= 16; i++) {
-    const a = Math.PI * (1 - i / 16);
+    const a = Math.PI * i / 16;
     pts.push([cx + Math.cos(a) * rad, top - Math.sin(a) * rad]);
   }
   return pts;
@@ -98,11 +98,12 @@ const scenes: Record<string, () => Scene> = {
     const ring = box(map.x + 24, map.y + 36, 420, 360);
     const labels = [box(980, 300, 460, 130), box(860, 490, 420, 130), box(1080, 680, 420, 130)];
     const names = ['地铁站 步行8分', '小学 过马路', '公园 300米'];
-    const dots: Pt[] = [[700, 360], [620, 540], [860, 730]];
-    const lines: LineGeom[] = labels.map((b, i) => ({
-      id: 'pin' + i, kind: 'connector', width: 4, anchor: 'end',
-      pts: [dots[i], [b.x - 3, b.y + b.h / 2]],
-    }));
+    const root:Pt=[ring.x+ring.w+6,ring.y+ring.h/2],spineX=760;
+    const centers=labels.map(b=>b.y+b.h/2);
+    const lines:LineGeom[]=labels.map((b,i)=>{const target:Pt=[b.x-6,centers[i]],dy=centers[i]-root[1],sign=dy>=0?1:-1,r=16;
+      const d=Math.abs(dy)<32?`M${root[0]},${root[1]} H${target[0]}`:`M${root[0]},${root[1]} H${spineX-r} Q${spineX},${root[1]} ${spineX},${root[1]+sign*r} V${target[1]-sign*r} Q${spineX},${target[1]} ${spineX+r},${target[1]} H${target[0]}`;
+      return {id:'pin'+i,kind:'connector',width:3,anchor:'both',pts:[[...root],[spineX,root[1]],[spineX,target[1]],[...target]],d,fromCard:'ring',toCard:'lab'+i,dot:true};
+    });
     return {cards: [
       card('ring', ring, 'tea', [T('15分钟', 72, 'num', box(ring.x + 20, ring.y + 70, ring.w - 40, 90)), T('步行可达', 28, 'label', box(ring.x + 32, ring.y + 190, ring.w - 64, 40))]),
       ...labels.map((b, i) => card('lab' + i, b, 'tea', [T(names[i], 34, 'body', inset(b, 28))])),
@@ -110,14 +111,13 @@ const scenes: Record<string, () => Scene> = {
   },
   slashCompare: () => {
     const R = layoutRects('slashCompare');
-    const left = slashPoly(R.left, 'left'), right = slashPoly(R.right, 'right');
+    const left = rectPoly(R.left), right = rectPoly(R.right);
     const safeL = box(R.left.x + 36, R.left.y + 48, R.left.w * 0.72, R.left.h - 96);
     const safeR = box(R.right.x + R.right.w * 0.2, R.right.y + 48, R.right.w * 0.72, R.right.h - 96);
     const badge = box(R.connBadge.x + 48, R.connBadge.y + 20, R.connBadge.w - 96, R.connBadge.h - 40);
     return {cards: [
       {id: 'L', poly: left, tone: 'navy', texts: [T('新房', 40, 'title', box(safeL.x, safeL.y, safeL.w, 52)), T('多数等交付', 34, 'body', box(safeL.x, safeL.y + 80, safeL.w, 48)), T('看样板间', 34, 'body', box(safeL.x, safeL.y + 140, safeL.w, 48))]},
       {id: 'R', poly: right, tone: 'clay', texts: [T('二手房', 40, 'title', box(safeR.x, safeR.y, safeR.w, 52)), T('过户后入住', 34, 'body', box(safeR.x, safeR.y + 80, safeR.w, 48)), T('看实房实景', 34, 'body', box(safeR.x, safeR.y + 140, safeR.w, 48))]},
-      card('vs', badge, 'navy', [T('VS', 40, 'title', inset(badge, 16))]),
     ], lines: []};
   },
   archLight: () => {
@@ -267,32 +267,17 @@ const scenes: Record<string, () => Scene> = {
     return {cards: notes.map((b, i) => card('n' + i, b, 'tea', [T(words[i], 34, 'body', inset(b, 16))])), lines: bays};
   },
   hexSteps: () => {
-    // 01/03 略高、02/04 略低。圆角流程线贴着空隙，接到圆角六边形的侧尖，不穿卡。
-    const W = 348, H = 286, pitch = 388, x0 = 108, yHi = 330, yLo = 458;
-    const cells = [0, 1, 2, 3].map((i) => box(x0 + i * pitch, i % 2 ? yLo : yHi, W, H));
-    const polys = cells.map((b) => roundPoly(hexPoly(b), 34, 4));
-    const bridges: LineGeom[] = [];
-    const tip = (poly: Pt[], dir: 'left' | 'right'): Pt => poly.reduce((best, p) => (dir === 'right' ? p[0] > best[0] : p[0] < best[0]) ? p : best, poly[0]);
-    for (let i = 0; i < 3; i++) {
-      const a = tip(polys[i], 'right');
-      const b = tip(polys[i + 1], 'left');
-      const from: Pt = [a[0] + 4, a[1]];
-      const to: Pt = [b[0] - 4, b[1]];
-      const c1: Pt = [from[0] + (to[0] - from[0]) * 0.35, from[1] + (to[1] - from[1]) * 0.2];
-      const c2: Pt = [from[0] + (to[0] - from[0]) * 0.65, from[1] + (to[1] - from[1]) * 0.8];
-      bridges.push({id: 'flow' + i, kind: 'connector', width: 4, anchor: 'both', color: '#C4A15A', dot: false,
-        pts: cubic(from, c1, c2, to, 1.5),
-        d: `M ${from[0]} ${from[1]} C ${c1[0]} ${c1[1]}, ${c2[0]} ${c2[1]}, ${to[0]} ${to[1]}`});
-    }
-    return {cards: cells.map((b, i) => {
-      const cx = b.x + b.w / 2;
-      return {id: 'hex' + i, poly: polys[i], tone: (i % 2 ? 'tea' : 'paper') as FogTone, texts: [
-        T(String(i + 1).padStart(2, '0'), 32, 'label', box(cx - 40, b.y - 42, 80, 40), 'center'),
-        T(HEX_STEPS[i].k, 44, 'title', box(b.x + 49, b.y + 62, 250, 58), 'center'),
-        T(HEX_STEPS[i].a, 34, 'body', box(b.x + 44, b.y + 134, 260, 46), 'center'),
-        T(HEX_STEPS[i].b, 34, 'body', box(b.x + 44, b.y + 188, 260, 46), 'center'),
-      ]};
-    }), lines: bridges};
+    const cells=[0,1,2,3].map(i=>box(108+i*388,356,348,352));
+    const lines:LineGeom[]=cells.slice(0,3).map((a,i)=>{
+      const b=cells[i+1],y=a.y+a.h/2,from:Pt=[a.x+a.w+6,y],to:Pt=[b.x-6,y];
+      return {id:'flow'+i,kind:'connector',width:3,anchor:'both',beat:i+1,fromCard:'hex'+i,toCard:'hex'+(i+1),pts:cubic(from,[from[0]+8,y],[to[0]-8,y],to,2),dot:true};
+    });
+    return {cards:cells.map((b,i)=>card('hex'+i,b,i%2?'navy':'paper',[
+      T(String(i+1).padStart(2,'0'),32,'label',box(b.x+b.w/2-40,b.y-42,80,40),'center'),
+      T(HEX_STEPS[i].k,44,'title',box(b.x+44,b.y+62,b.w-88,58),'center'),
+      T(HEX_STEPS[i].a,34,'body',box(b.x+44,b.y+144,b.w-88,46),'center'),
+      T(HEX_STEPS[i].b,34,'body',box(b.x+44,b.y+208,b.w-88,46),'center'),
+    ])),lines};
   },
   inspectTags: () => {
     const rail = layoutRects('inspectTags').rail;
@@ -367,5 +352,66 @@ const scenes: Record<string, () => Scene> = {
   },
 };
 
-export const sceneOf = (name: LayoutName | string): Scene => (scenes[name] ?? scenes.ticketStub)();
+export type SceneData = {sceneText?:Record<string,string[]>;sceneAlign?:Record<string,'left'|'center'>;sceneTone?:Record<string,FogTone>;cardVisual?:Record<string,string>;cardCutout?:Record<string,string>;cardVisualBox?:Record<string,Box>};
+export const sceneOf = (name: LayoutName | string, data?: SceneData): Scene => {
+ const scene=(scenes[name]??scenes.ticketStub)();
+ if(!data)return scene;
+ return {...scene,cards:scene.cards.map(c=>{
+  const xs=c.poly.map(p=>p[0]),ys=c.poly.map(p=>p[1]);const x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y;
+  let texts=c.texts.map((t,i)=>({...t,text:data.sceneText?.[c.id]?.[i]??t.text,align:data.sceneAlign?.[c.id]??t.align}));
+  let visual:CardGeom['visual'];let tone=data.sceneTone?.[c.id]??c.tone;
+  const place=(i:number,xx:number,yy:number,ww:number,hh:number,size:number,align:'left'|'center'='left')=>{if(texts[i])texts[i]={...texts[i],box:box(xx,yy,ww,hh),size,align};};
+  if(name==='slashCompare'&&c.id!=='vs'){
+   tone=c.id==='L'?'paper':'navy';visual={kind:data.cardVisual?.[c.id]??(c.id==='L'?'search':'cross'),box:box(x+w*.18,y+62,w*.64,240)};
+   texts.forEach((t,i)=>place(i,x+w*.14,y+h*.60+i*82,w*.72,76,i===0?56:38,'center'));
+  }
+  if(name==='ticketStub'&&c.id==='main'){
+   tone='paper';place(0,x+42,y+42,w-84,80,54);
+   for(let i=1;i<texts.length;i++)place(i,x+42,y+166+(i-1)*100,w-300,64,38);
+   visual={kind:data.cardVisual?.[c.id]??'wallet',box:box(x+w-216,y+140,176,200)};
+  }
+  if(name==='ticketStub'&&c.id==='stub'){
+   tone='champ';place(0,x+34,y+44,w-68,50,36,'center');place(1,x+28,y+330,w-56,80,54,'center');place(2,x+34,y+426,w-68,50,36,'center');
+   visual={kind:data.cardVisual?.[c.id]??'shield',box:box(x+86,y+120,w-172,182)};
+  }
+  if(name==='qaBubbles'){
+   tone=c.id==='q'?'navy':'paper';texts.forEach((t,i)=>place(i,x+30,y+38+i*86,w-194,64,i===0?46:36,'center'));
+   visual={kind:data.cardVisual?.[c.id]??(c.id==='q'?'wallet':'shield'),box:box(x+w-136,y+55,110,112)};
+  }
+  if(name==='amenityPins'){
+   tone=c.id==='ring'?'navy':'paper';
+   if(c.id==='ring'){place(0,x+32,y+214,w-64,72,58,'center');place(1,x+32,y+294,w-64,48,34,'center');visual={kind:'route',box:box(x+92,y+32,w-184,164)};}
+   else{place(0,x+96,y+28,w-124,h-56,40);visual={kind:data.cardVisual?.[c.id]??'clock',box:box(x+20,y+32,62,h-64)};}
+  }
+  if(name==='hexSteps'){
+   tone=Number(c.id.slice(3))%2?'navy':'paper';place(1,x+44,y+144,w-88,64,44,'center');place(2,x+44,y+218,w-88,46,34,'center');place(3,x+44,y+274,w-88,46,34,'center');
+   visual={kind:data.cardVisual?.[c.id]??'house',box:box(x+w/2-66,y+24,132,96)};
+  }
+  if(name==='indexTabs'&&c.id==='body'){
+   texts.forEach((t,i)=>i<3?place(i,x+42,y+48+i*94,w*.44,64,44):place(i,x+w-150,y+h-80,100,40,28));
+   visual={kind:data.cardVisual?.[c.id]??'plan',box:box(x+w*.54,y+56,w*.38,h-140)};
+  }
+  if(name==='contractNote'&&c.id==='doc')visual={kind:data.cardVisual?.[c.id]??'shield',box:box(x+w*.58,y+h*.42,w*.30,h*.36)};
+  if(name==='inspectTags'){
+   texts.forEach((t,i)=>place(i,x+28,y+30+i*72,w-56,58,i?34:44));
+   visual={kind:data.cardVisual?.[c.id]??(['sun','noise','shield','building'][Number(c.id.replace(/\D/g,''))%4]),box:box(x+w*.23,y+190,w*.54,128)};
+  }
+  const src=data.cardCutout?.[c.id];
+  if(src){
+   let slot=data.cardVisualBox?.[c.id]??visual?.box;
+   if(!slot){
+    const iw=Math.min(180,w*.28),ih=Math.min(180,h*.42);
+    const candidates=[box(x+w-iw-28,y+h-ih-28,iw,ih),box(x+28,y+h-ih-28,iw,ih),box(x+w-iw-28,y+28,iw,ih)];
+    const clear=(a:Box,b:Box)=>a.x+a.w+24<=b.x||b.x+b.w+24<=a.x||a.y+a.h+24<=b.y||b.y+b.h+24<=a.y;
+    slot=candidates.find(b=>texts.every(t=>!t.text.trim()||clear(b,t.box))&&(c.marks??[]).every(m=>clear(b,m)));
+   }
+   if(!slot)throw new Error(name+'/'+c.id+' 无抠图空间，请填写cardVisualBox并调整文字或换版式');
+   const outside=slot.x<x+12||slot.y<y+12||slot.x+slot.w>x+w-12||slot.y+slot.h>y+h-12;
+   const hit=texts.some(t=>t.text.trim()&&!(slot!.x+slot!.w+24<=t.box.x||t.box.x+t.box.w+24<=slot!.x||slot!.y+slot!.h+24<=t.box.y||t.box.y+t.box.h+24<=slot!.y));
+   if(outside||hit)throw new Error(name+'/'+c.id+' 抠图越界或图文净距不足24px');
+   visual={kind:visual?.kind??'house',box:slot,src};
+  }
+  return {...c,tone,texts,visual};
+ })};
+};
 export const NEW_SCENE_NAMES = Object.keys(scenes);

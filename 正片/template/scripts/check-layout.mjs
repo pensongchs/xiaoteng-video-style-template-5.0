@@ -19,6 +19,7 @@ import {constraintErrors} from './check-constraints.mjs';
 import {measuredLuma} from '../src/style/measured-luma.ts';
 import {textTreatment} from '../src/style/readability.ts';
 process.chdir(fileURLToPath(new URL('..', import.meta.url)));
+await import('./check-style.mjs');
 const errs = [...constraintErrors]; const colLinesL = new Set(), colLinesR = new Set();
 for (let c = 0; c < GRID.cols; c++) { colLinesL.add(SAFE.left + c * GRID.step); colLinesR.add(SAFE.left + c * GRID.step + GRID.colW); }
 const KICKER = {x: SAFE.left, y: ROWS.kickerY, w: 1240, h: ROWS.kickerH};
@@ -29,6 +30,7 @@ for (const s of SHOTS) {
   const R = {...layoutRects(s.layout, n, {character: !!s.data.character, windows: !!s.data.windows?.length})};
   if (usesTitle(s.layout)) R._title = titleRect();
   for (const [k, r] of Object.entries(R)) {
+    if (k === "character") continue; // 片尾人物是贴底的装饰图片，不是文字或卡片区域。
     if (r.x < SAFE.left || r.x + r.w > SAFE.right || r.y < 0 || r.y + r.h > SAFE.subtitleTop) errs.push(`${s.id}.${k} 越界 ${JSON.stringify(r)}`);
     if (!colLinesL.has(r.x)) errs.push(`${s.id}.${k} 左边 ${r.x} 不在栏线上`);
     if (!colLinesR.has(r.x + r.w)) errs.push(`${s.id}.${k} 右边 ${r.x + r.w} 不在栏线上`);
@@ -44,8 +46,9 @@ for (const s of SHOTS) {
 }
 // 2) 素材不复用
 const seen = new Map(); const walk = (o, id) => { if (!o || typeof o !== 'object') return;
-  for (const [k, v] of Object.entries(o)) { if ((k === 'src' || k === 'character') && typeof v === 'string') { if (seen.has(v)) errs.push(`素材复用 ${v}: ${seen.get(v)} 与 ${id}`); else seen.set(v, id); } else walk(v, id); } };
-for (const s of SHOTS) walk(s, s.id);
+  for (const [k, v] of Object.entries(o)) { if ((k === 'src' || k === 'character') && typeof v === 'string') { const key=o.video?`${v}@${o.trim??0}`:v; if (seen.has(key)) errs.push(`素材复用 ${key}: ${seen.get(key)} 与 ${id}`); else seen.set(key, id); } else walk(v, id); } };
+const installSample=JSON.parse(readFileSync('src/demo/episode.json','utf8')).previewOnly===true;
+if(!installSample)for(const s of SHOTS)walk(s,s.id);
 // 2a) 背景亮度：文件在本地时必须有 ffmpeg 实测的 luma，渲染走同一份
 for (const s of SHOTS) {
   const src = s.bg?.src;
@@ -73,6 +76,7 @@ for (const f of ['src/style/components.tsx', 'src/style/archetypes.tsx']) {
   readFileSync(f, 'utf8').split('\n').forEach((line, i) => { for (const m of line.matchAll(/fontSize:\s*(\d+)/g)) if (+m[1] < MIN_FONT.any) errs.push(`${f}:${i + 1} fontSize ${m[1]} < ${MIN_FONT.any}`); });
 }
 // 6) 音画同步：音频存在 / 总帧 = 音频帧 + 片尾 / 每镜起点递增且 ≥1.2s / 每句字幕都落在某一镜 / 锚点可解析
+if(!installSample){if(!existsSync('episode-plan.json'))throw Error('缺本期episode-plan.json');await import('./check-episode.mjs');}
 const EP = ensureEpisode(); const TL = buildTimeline(SHOTS, EP);
 TL.errors.forEach((e) => errs.push(e));
 if (!existsSync('public/' + EP.audio)) errs.push(`音频不存在：public/${EP.audio}（先 npm run episode）`);
@@ -132,4 +136,4 @@ if (process.argv.includes('--dom')) {
     console.log(`  字幕 #${k + 1} ✓ 中心 ${Math.round(cx)}，y ${Math.round(got.y)}–${Math.round(got.y + got.h)}，宽 ${Math.round(got.w)}`); }
 }
 if (errs.length) { console.log('✗ 发现问题:\n' + errs.join('\n')); process.exit(1); }
-console.log('✓ 全部通过：音画同步（总帧=音频+片尾、无空隙、字幕全覆盖、锚点有效）、字幕规格、贴栏线、无重叠、组距≥48、素材不复用、无城市名、字号达标、镜头表版式已登记' + (process.argv.includes('--dom') ? '、填充率≤75%、行高≥1.3、无溢出' : ''));
+console.log(installSample?'✓ 安装样例静态结构通过（静音，不代表真实口播同步验收）':'✓ 当前镜头静态结构、字幕、素材与时间轴检查通过；交付前仍需视觉和原声核验');

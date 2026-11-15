@@ -13,11 +13,12 @@ const Lof = (r, g, b) => 0.2126 * rel(r / 255) + 0.7152 * rel(g / 255) + 0.0722 
 export const measureFile = (file, trim = 0) => {
   if (!existsSync(file)) return null;
   const raw = join(mkdtempSync(join(tmpdir(), 'luma-')), 'frame.raw');
-  const args = ['-y', '-v', 'error', '-ss', String(Math.max(0, trim)), '-i', file, '-frames:v', '1', '-vf', 'scale=192:108', '-f', 'rawvideo', '-pix_fmt', 'rgb24', raw];
+  const args = ['-y','-v','error',...(/\.(jpg|jpeg|png|webp)$/i.test(file)?[]:['-ss',String(Math.max(0,trim))]),'-i',file,'-frames:v','1','-vf','scale=192:108','-f','rawvideo','-pix_fmt','rgb24',raw];
   const r = spawnSync('ffmpeg', args);
   if (r.status !== 0 || !existsSync(raw)) return null;
   const buf = readFileSync(raw);
   const px = Math.floor(buf.length / 3);
+  if(!px)return null;
   const ls = [];
   for (let i = 0; i < px; i++) ls.push(Lof(buf[i * 3], buf[i * 3 + 1], buf[i * 3 + 2]));
   ls.sort((a, b) => a - b);

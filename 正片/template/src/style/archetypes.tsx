@@ -1,6 +1,6 @@
 import React from 'react';
 import {AbsoluteFill, Freeze, Img, staticFile, useCurrentFrame, useVideoConfig, getInputProps} from 'remotion';
-import {bump, 
+import {GlassSceneCtx, ReadabilityCtx, TextVeil, bump,
   ArrowConnector, Backdrop, BareNumber, CamCtx, Chip, ExampleMark, FloatLabel, GoldText, Headline, HighlightBar,
   IconRow, Kicker, MediaFrame, ProgressRing, QuoteBlock, SoftCallout, SplitType, StatPill, Timeline, UnderlineDraw, prog, glassMat,
   LiveFrameCtx,
@@ -16,6 +16,9 @@ import {RankBars, Waffle, Balance, YearRing, FormulaCalc} from './DataCharts2';
 import {KeywordCascade, ChecklistFill, VsScore, TipStack, NumberedReveal, KpiGrid} from './mgCards';
 import {FloorLadder, PaymentSplit, AmenityOrbit, PitfallBoard, PriceStep, DecisionFork, DistrictTags, LoanDial, LayerReveal} from './mgEstate';
 import {NewCardView} from './mgNew';
+import {SpatialMotion} from './SpatialMotion';
+import {RedStamp} from './RedStamp';
+import {OutroScene} from './OutroScene';
 import {estimateLuma, textTreatment} from './readability';
 import {bgWithLuma} from './measured-luma';
 
@@ -37,18 +40,21 @@ const focusIdx = (f: number, n: number, from: number, to: number) =>
   Math.min(n - 1, Math.max(0, Math.floor(((f - from) / Math.max(1, to - from)) * n)));
 
 const TitleFloat: React.FC<{s: Shot}> = ({s}) => {
-  const R = layoutRects('titleFloat'); const d = s.data;
-  const at = useAt();
-  const titleBody = {...R.title, y: R.title.y + 80, h: R.title.h - 80};
-  const l1 = at('l1', 4);
-  return <>
-    <div style={{position: 'absolute', left: R.title.x, top: R.title.y, display: 'flex', gap: 20}}>
-      {d.chips?.map((c: any, i: number) => <Chip key={i} start={at(`chip${i}`, l1 + 4 + i * 5)} tone={c.tone}>{c.t}</Chip>)}
-    </div>
-    <SplitType r={titleBody} start={l1} line1={d.line1} line2={d.line2} line2Start={at('l2', l1 + 7)} sub={d.sub} />
-    <MediaFrame r={R.media} start={at('media', 34)} {...d.media} from="right" soft />
-    <SoftCallout r={R.callout} start={at('callout', l1 + 28)} text={d.callout} icon={d.icon ?? '▲'} />
-  </>;
+ const R=layoutRects('titleFloat'),d=s.data,at=useAt(),f=useCurrentFrame(),hook=!!d.hookRhythm,l1=at('l1',4),l2=at('l2',l1+7);
+ const turn=at('turn',151),tp=prog(f,turn,8);
+ const titleBody={...R.title,y:R.title.y+(hook?46:80),h:R.title.h-(hook?46:80)};
+ const M=hook?{x:R.media.x,y:R.media.y,w:R.media.w,h:374}:R.media;
+ const swaps=[at('media',65),100,124,151,174,195],types=[0,1,2,0,2,1];
+ return <>
+  {hook&&<AbsoluteFill data-deco style={{pointerEvents:'none',background:'linear-gradient(90deg,rgba(12,20,30,.54),rgba(12,20,30,.18) 40%,transparent 64%)'}}/>}
+  <div style={{position:'absolute',left:R.title.x,top:R.title.y,display:'flex',gap:20}}>{d.chips?.map((c:any,i:number)=><Chip key={i} start={at(`chip${i}`,l1+4+i*5)} tone={c.tone}>{c.t}</Chip>)}</div>
+  <SplitType r={titleBody} start={l1} line1={d.line1} line2={d.line2} line2Start={l2} sub={d.sub} rhythm={hook?{focus:'几十套'}:undefined}/>
+  {hook?<div data-hook-photo style={{position:'absolute',left:M.x,top:M.y,width:M.w,height:M.h,borderRadius:24,overflow:'hidden',background:'#F2F5F8',border:'1px solid rgba(255,255,255,.84)',boxSizing:'border-box',boxShadow:`0 22px 36px -18px rgba(14,26,40,.36),0 0 24px ${tp>.5?'rgba(211,72,61,.12)':'rgba(217,174,55,.10)'}`}}>
+   {swaps.map((st,i)=>{const next=swaps[i+1]??1e6,p=prog(f,st,6),fade=1-prog(f,next,6);if(f<st||fade<=0)return null;return <Img key={i} data-deco src={staticFile(d.hookImages[types[i]])} style={{position:'absolute',inset:0,width:'100%',height:'100%',objectFit:'cover',opacity:p*fade,transform:`translateX(${24*(1-p)-18*(1-fade)}px) scale(${1+.018*prog(f,st,next-st)})`,transformOrigin:'50% 50%'}}/>;})}
+  </div>:<MediaFrame r={M} start={at('media',34)} {...d.media} from="right" soft/>}
+  {hook&&d.hypothesis&&<RedStamp r={{x:M.x+(M.w-530)/2,y:720,w:530,h:112}} text={d.hypothesis} start={at('choice',128)} end={turn}/>}
+  {d.callout&&<SoftCallout r={R.callout} start={at('callout',l1+28)} text={d.callout} icon={d.icon??'▲'}/>}
+ </>;
 };
 
 const BareNumView: React.FC<{s: Shot}> = ({s}) => {
@@ -56,7 +62,7 @@ const BareNumView: React.FC<{s: Shot}> = ({s}) => {
   return <>
     <div style={{position: 'absolute', left: N.x, top: N.y, width: N.w, height: N.h, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 48}}>
       <Chip start={6} tone="gold">{d.chip}</Chip>
-      <BareNumber r={{x: 0, y: 0, w: N.w, h: 260}} start={c0} value={d.value} unit={d.unit} dec={d.dec} label={d.label} size={150} flow />
+      <BareNumber r={{x: 0, y: 0, w: N.w, h: 260}} start={c0} value={d.value} unit={d.unit} dec={d.dec} label={d.label} size={d.size ?? 220} instant={d.instant} flow />
       <div style={{position: 'relative'}}>
         <UnderlineDraw x={0} y={0} w={360} start={c0 + 18} />
         <div style={{paddingTop: 28, fontFamily: FONT.body, fontWeight: 700, fontSize: TYPE.body, lineHeight: 1.4, color: COLOR.sub, opacity: prog(f, at('formula', c0 + 22), 14)}} data-role="body">
@@ -73,7 +79,7 @@ const SplitVs: React.FC<{s: Shot}> = ({s}) => {
   const R = layoutRects('splitVs'); const d = s.data; const A = R.connArrow; const at = useAt(); const l0 = at('L', 28), r0 = at('R', Math.max(36, l0 + 8));
   return <>
     <MediaFrame r={R.mediaL} start={at('mediaL', l0 + 8)} {...d.L.media} from="left" soft />
-    <ArrowConnector x={A.x + 48} y={A.y + 18} w={A.w - 96} start={Math.max(l0 + 18, r0 - 16)} />
+    <ArrowConnector x={A.x + 48} y={A.y + 18} w={A.w - 96} start={Math.max(l0+18,r0+18)} />
     <MediaFrame r={R.mediaR} start={at('mediaR', Math.max(l0 + 30, r0))} {...d.R.media} from="right" soft />
     <BareNumber r={R.dataL} start={l0} value={d.L.value} unit={d.L.unit} dec={d.L.dec} label={d.L.label} gold={d.winner === 'L'} size={110}>
       {d.L.chip && <Chip start={l0 + 16} tone={d.L.chip.tone}>{d.L.chip.t}</Chip>}
@@ -161,12 +167,12 @@ const QuoteStack: React.FC<{s: Shot; dur: number}> = ({s, dur}) => {
   const warnAt = at('warn', dur - 56);
   const settle = Math.min(1, spring({frame: Math.max(0, f - warnAt), fps: 30, config: SPRING.soft}));
   return <>
-    <QuoteBlock r={R.quote} start={lineAt[0]} text={d.quote} sub={d.sub} lineAt={lineAt} subAt={subAt} focus={focus * (1 - 0.5 * settle)} />
+    <QuoteBlock r={R.quote} start={lineAt[0]} text={d.quote} sub={d.sub} lineAt={lineAt} subAt={subAt} focus={focus * (1 - 0.5 * settle)} visual={d.visual} cutout={d.cutout} />
     <AbsoluteFill style={B.cam}>
     {d.rows.map((row: any, i: number) =>
       <IconRow key={i} r={rows[i]} start={B.starts[i]} activeAt={B.starts[i]} offAt={B.starts[i + 1]} dim={B.dim(i) * (1 - 0.6 * settle)} nudge={B.nudge(i)} idx={`0${i + 1}`} title={row.t} sub={row.s} subStart={at(`rsub${i}`, B.starts[i] - 8)} tip={row.k} active={i === B.act} />)}
     </AbsoluteFill>
-    <SoftCallout r={R.warn} start={warnAt} text={d.warn} tone="coral" />
+    {d.warn && <SoftCallout r={R.warn} start={warnAt} text={d.warn} tone="coral" />}
   </>;
 };
 
@@ -191,7 +197,7 @@ const WaitVs: React.FC<{s: Shot}> = ({s}) => {
     <BareNumber r={{...R.numL, x: R.numL.x + 40, w: R.numL.w - 40}} start={l0} value={d.L.value} unit={d.L.unit} label={d.L.label} gold={false} size={110}>
       {d.L.chip && <Chip start={l0 + 18} tone={d.L.chip.tone}>{d.L.chip.t}</Chip>}
     </BareNumber>
-    <ArrowConnector x={A.x + 48} y={A.y + 16} w={A.w - 96} start={r0 - 2} />
+    <ArrowConnector x={A.x + 48} y={A.y + 16} w={A.w - 96} start={Math.max(l0+18,r0+18)} />
     <BareNumber r={R.numR} start={r0} value={d.R.value} unit={d.R.unit} label={d.R.label} gold size={110}>
       {d.R.chip && <Chip start={r0 + 12} tone={d.R.chip.tone}>{d.R.chip.t}</Chip>}
     </BareNumber>
@@ -210,87 +216,13 @@ const TriadSoft: React.FC<{s: Shot; dur: number}> = ({s, dur}) => {
  *  屏幕文字只来自当期片尾文案；模板不自动加任何「点赞/关注/收藏/转发」类引导语，也没有按钮式 CTA。 */
 const OUTRO_BAN = /点赞|关注|收藏|转发|三连|评论区|订阅/;
 const clean = (t?: string) => (t && !OUTRO_BAN.test(t) ? t : undefined);
-const OutroHost: React.FC<{s: Shot}> = ({s}) => {
-  const f = useCurrentFrame(); const d = s.data; const ch: string | false = d.character === false ? false : (d.character ?? 'media/character/xiaoteng_outro.png');
-  const R = layoutRects('outroAir', 0, {character: !!ch}); const t = R.text; const center = !ch;
-  const {fps} = useVideoConfig();
-  const pin = spring({frame: Math.max(0, f - 2), fps, config: SPRING.enter});
-  const pinO = Math.min(1, Math.max(0, pin));
-  const settle = Math.max(0, f - 28);
-  const bob = Math.sin(settle / 22) * 6 * Math.min(1, settle / 20);
-  const wave = Math.sin(settle / 9) * 1.6 * Math.min(1, settle / 15);
-  const points: string[] = (d.points ?? []).map(clean).filter(Boolean).slice(0, 3);
-  const note = clean(d.note);
-  const at = useAt();
-  const lineAt = at('line', 14);
-  const pStart = lineAt + 20;
-  const lineSp = spring({frame: Math.max(0, f - lineAt), fps, config: SPRING.enter});
-  const lineO = Math.min(1, Math.max(0, lineSp));
-  const eyeSp = spring({frame: Math.max(0, f - 10), fps, config: SPRING.soft});
-  return <>
-    {ch && <div style={{position: 'absolute', left: R.character.x, top: R.character.y, width: R.character.w, height: R.character.h, pointerEvents: 'none'}}>
-      <div style={{position: 'absolute', left: '8%', right: '8%', bottom: 18, height: 90, borderRadius: '50%', opacity: 0.85 * pinO,
-        background: 'radial-gradient(ellipse at center, rgba(243,215,158,0.30), rgba(0,0,0,0.45) 45%, rgba(0,0,0,0) 72%)', filter: 'blur(10px)'}} />
-      <div style={{position: 'absolute', inset: 0, opacity: pinO, transformOrigin: '50% 100%',
-        transform: `translate(${(1 - pin) * -120}px, ${(1 - pin) * 60 + bob}px) rotate(${wave}deg) scale(${0.94 + 0.06 * Math.min(pin, 1.08)})`,
-        WebkitMaskImage: 'linear-gradient(180deg,#000 82%,transparent 100%)', maskImage: 'linear-gradient(180deg,#000 82%,transparent 100%)'}}>
-        <Img src={staticFile(ch)} style={{width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'center bottom', filter: 'drop-shadow(0 18px 40px rgba(0,0,0,0.45))'}} />
-      </div>
-    </div>}
-    <div style={{position: 'absolute', left: t.x, top: t.y, width: t.w, height: t.h, display: 'flex', flexDirection: 'column', justifyContent: 'center',
-      alignItems: center ? 'center' : 'flex-start', textAlign: center ? 'center' : 'left'}}>
-      {d.eyebrow && <div style={{fontFamily: FONT.body, fontWeight: 700, fontSize: TYPE.label, color: COLOR.goldHi, letterSpacing: 8, opacity: Math.min(1, Math.max(0, eyeSp)), transform: `translateY(${(1 - eyeSp) * 12}px)`}}>{d.eyebrow}</div>}
-      {d.interact !== 'talk' && <div style={{fontFamily: FONT.title, fontSize: 76, color: '#FFF8EC', marginTop: 28, lineHeight: 1.3, whiteSpace: 'pre-line',
-        textShadow: '0 0 12px rgba(120,72,32,0.45)', opacity: lineO, transform: `translateY(${(1 - lineSp) * 28}px) scale(${0.96 + 0.04 * Math.min(lineSp, 1)})`}}><GoldText text={d.line} /></div>}
-      {d.interact !== 'talk' && <div style={{position: 'relative', width: 240, height: 3, marginTop: 36}}><UnderlineDraw x={0} y={0} w={240} start={lineAt + 14} /></div>}
-      {d.interact === 'hold' && <div style={{marginTop: 28, width: '100%', position: 'relative'}}>
-        <svg style={{position: 'absolute', left: -520, top: -80, width: 640, height: 420, overflow: 'visible', pointerEvents: 'none', opacity: lineO}}>
-          <defs>
-            <linearGradient id="holdBeam" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="rgba(255,244,214,0.15)" />
-              <stop offset="45%" stopColor="rgba(255,214,120,0.95)" />
-              <stop offset="100%" stopColor="rgba(255,236,190,0.35)" />
-            </linearGradient>
-            <filter id="holdGlow"><feGaussianBlur stdDeviation="10" /></filter>
-          </defs>
-          <polygon points="40,300 120,250 560,70 520,190" fill="url(#holdBeam)" filter="url(#holdGlow)" />
-          <polygon points="70,280 130,255 540,110 510,165" fill="rgba(255,248,220,0.72)" />
-          <g transform="translate(8,248)">
-            <path d="M46 18 L12 48 H80 Z" fill="#FFF8EC" stroke="#E6C48A" strokeWidth="2" />
-            <rect x="26" y="48" width="40" height="30" rx="2" fill="#FFF8EC" stroke="#E6C48A" strokeWidth="2" />
-            <rect x="40" y="60" width="12" height="18" fill="#E6C48A" />
-          </g>
-        </svg>
-        <div style={{...glassMat('dark'), borderRadius: 24, padding: '28px 32px', boxShadow: '0 0 48px rgba(255,214,140,0.55), 0 18px 40px rgba(90,60,30,0.18)'}}>
-          <div style={{fontFamily: FONT.body, fontWeight: 700, fontSize: TYPE.label, color: FROST.ink}}>今天记住三句话</div>
-          {points.map((pt, i) => { const on = f >= at(`p${i}`, pStart + i * 8); return <div key={i} data-role="body" style={{marginTop: 16, fontFamily: FONT.body, fontWeight: 700, fontSize: TYPE.body, color: FROST.ink, opacity: on ? 1 : 0.35}}>{String(i + 1).padStart(2, '0')} {pt}</div>; })}
-        </div>
-      </div>}
-      {d.interact === 'talk' && <div style={{marginTop: 28, width: '100%'}}>
-        <div style={{...glassMat('dark'), borderRadius: 28, padding: '28px 32px', position: 'relative'}}>
-          <div style={{position: 'absolute', left: -18, bottom: 28, width: 22, height: 22, background: 'rgba(250,243,231,0.9)', clipPath: 'polygon(100% 0, 0 100%, 100% 100%)'}} />
-          <div style={{fontFamily: FONT.title, fontSize: 40, color: FROST.ink, lineHeight: 1.3}}><GoldText text={d.line} /></div>
-        </div>
-        {note && <div data-role="body" style={{marginTop: 24, ...glassMat('dark'), borderRadius: 18, padding: '16px 24px', fontFamily: FONT.body, fontWeight: 700, fontSize: TYPE.body, color: FROST.ink}}>{note}</div>}
-      </div>}
-      {!d.interact && points.length > 0 && <div style={{marginTop: 36, display: 'flex', flexDirection: 'column', gap: 18, width: center ? undefined : '100%'}}>
-        {points.map((p, i) => { const q = spring({frame: Math.max(0, f - at(`p${i}`, pStart + i * 7)), fps, config: SPRING.enter}); const qo = Math.min(1, Math.max(0, q)); return <div key={i} data-role="body" style={{display: 'flex', alignItems: 'center', gap: 20,
-          padding: '16px 28px', borderRadius: 20, ...glassMat('dark'),
-          opacity: qo, transform: `translateX(${(1 - q) * 48}px) scale(${0.96 + 0.04 * Math.min(q, 1)})`}}>
-          <span style={{fontFamily: FONT.title, fontSize: 34, color: FROST.ink, minWidth: 44}}>{String(i + 1).padStart(2, '0')}</span>
-          <span style={{fontFamily: FONT.body, fontWeight: 700, fontSize: TYPE.body + 2, color: FROST.ink, lineHeight: 1.35}}><GoldText text={p} /></span>
-        </div>; })}
-      </div>}
-      {note && d.interact !== 'talk' && <div data-role="body" style={{marginTop: 32, fontFamily: FONT.body, fontWeight: 700, fontSize: TYPE.body, lineHeight: 1.4, color: '#FFF8EC',
-        opacity: Math.min(1, Math.max(0, spring({frame: Math.max(0, f - at('note', pStart + points.length * 7 + 6)), fps, config: SPRING.soft})))}}><GoldText text={note} /></div>}
-      {d.account && <div style={{marginTop: 22, fontFamily: FONT.body, fontWeight: 500, fontSize: TYPE.label, color: 'rgba(243,215,158,0.92)', letterSpacing: 4,
-        opacity: Math.min(1, Math.max(0, spring({frame: Math.max(0, f - at('account', pStart + points.length * 7 + 14)), fps, config: SPRING.soft})))}}>{d.account}</div>}
-    </div>
-  </>;
+const OutroHost: React.FC<{s:Shot}>=({s})=>{
+ const d=s.data,ch:string|false=d.character===false?false:(d.character??'media/character/xiaoteng_outro.png'),at=useAt();
+ const R=layoutRects('outroHost',0,{character:!!ch});
+ return <OutroScene data={{...d,line:clean(d.line)??'',note:clean(d.note)}} R={R} ch={ch} lineAt={at('line',14)} noteAt={at('note',48)} accountAt={at('account',70)}/>;
 };
 
-/* ===== 5.0 数据版式 View：data 字段见 references/版式目录.md；锚点键 draw（开始画/长） ===== */
-const dv = (name: any, C: any, fb = 16) => (({s}: {s: Shot}) => { const at = useAt(); return <C r={layoutRects(name).chart} start={at('draw', fb)} {...s.data} />; }) as React.FC<{s: Shot; dur: number}>;
+const dv = (name: any, C: any, fb = 16) => (({s}: {s: Shot}) => { const at = useAt(); return <C r={layoutRects(name).chart} start={at('draw', fb)} {...s.data} {...(name === 'formulaCalc' ? {termStarts: s.data.terms.map((_: any, i: number) => at(`term${i}`, fb + i * 10)), resultStart: at('result', fb + 34)} : {})} />; }) as React.FC<{s: Shot; dur: number}>;
 const DATA_VIEWS = {
   lineReveal: dv('lineReveal', LineChartReveal, 20), barGlow: dv('barGlow', BarGlow, 18), rankBars: dv('rankBars', RankBars),
   waffle: dv('waffle', Waffle, 14), balance: dv('balance', Balance, 14), yearRing: dv('yearRing', YearRing, 12), formulaCalc: dv('formulaCalc', FormulaCalc, 14),
@@ -330,10 +262,10 @@ const ESTATE_VIEWS = {
   loanDial: ev('loanDial', LoanDial, (d) => d.stats.length + 1, 14),
   layerReveal: ev('layerReveal', LayerReveal, (d) => d.layers.length, 18),
 };
-const NEW_VIEWS = Object.fromEntries(NEW_LAYOUTS.map((name) => [name, (({dur}: {s: Shot; dur: number}) => {
+const NEW_VIEWS = Object.fromEntries(NEW_LAYOUTS.map((name) => [name, (({s, dur}: {s: Shot; dur: number}) => {
   const at = useAt();
   const st = (i: number) => at(`r${i}`, 12 + i * Math.min(16, Math.max(8, (dur - 48) / 6)));
-  return <NewCardView layout={name} st={st} />;
+  return <NewCardView layout={name} st={st} data={s.data} textAt={(key) => at(key, 0)} />;
 }) as React.FC<{s: Shot; dur: number}>]));
 const VIEWS: Record<string, React.FC<{s: Shot; dur: number}>> = {
   ...NEW_VIEWS,
@@ -377,18 +309,18 @@ export const ShotView: React.FC<{s: Shot; dur: number; exampleData?: boolean; an
   const cam = {...camFor(s.layout), move: fx ?? 1};
   // v6：所有 MG 前景到位即停，背景自然运镜保留（含旧版式与 fx 路径）。
   const fgTX = 0, fgTY = 0, fgScale = 1;
-  const body = <AbsoluteFill>
+  const body = <GlassSceneCtx.Provider value={{bg,cam}}><ReadabilityCtx.Provider value={{bright:(bg.luma ?? .45)>.48}}><AbsoluteFill style={{'--glass-lift':(bg.luma ?? .45)<.3?.35:0} as React.CSSProperties}>
     <CamCtx.Provider value={cam}>
-      <Backdrop src={bg.src} video={bg.video} blur={bg.blur} dark={bg.dark} trimStart={bg.trim} />
+      <Backdrop src={bg.src} video={bg.video} blur={bg.blur} dark={bg.dark} trimStart={bg.trim} neutral={!!s.data.hookRhythm} />
     </CamCtx.Provider>
     <AbsoluteFill style={{transform: `translate(${fgTX}px, ${fgTY}px) scale(${fgScale})`, transformOrigin: '50% 45%'}}>
       {kt && <Kicker text={kt} plate={treat === 'bar'} />}
       {exampleData && <ExampleMark />}
       {usesTitle(s.layout) && s.title && <Headline text={s.title} start={entranceAt(anchors.title, 2)} plate={treat === 'bar'} />}
-      {View ? <View s={s} dur={dur} /> : null}
+      {View ? <SpatialMotion duration={dur}><View s={s} dur={dur} /></SpatialMotion> : null}
       {fx ? <Beats s={s} /> : null}
     </AbsoluteFill>
-  </AbsoluteFill>;
+  </AbsoluteFill></ReadabilityCtx.Provider></GlassSceneCtx.Provider>;
   // 音画同步：不再提前 1 秒定格（会和口播错位），只在退场转场期间冻结前景
   const freezeAt = dur - 1;
   const check = !!(getInputProps() as any)?.check && f >= freezeAt;

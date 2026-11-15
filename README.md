@@ -1,21 +1,17 @@
-# 5.0 新定版（玻璃v6 + 房产MG）
+# 小滕视频风格模板5.0
 
-已定：2026-11-06（Asia/Shanghai），视觉升级暖雾磨砂 v6.1：2026-11-12。2026-11-13 卡片再收一版：圆角和异形更圆，卡内字分序号 / 标题 / 说明，中景侧转并留接触阴影，户型拆解保持近正视。片头保持原样。正片默认仍是 26 种（原核心 10 + 数据 7 + 房产 9），另外 17 款新 MG 进选卡池，不替换原版式。卡片是暖雾磨砂（模糊只在卡内），字幕定版不改。
+以《买房先做减法再做加法》定版成片为视觉标准：通透实景、暖色强磨砂玻璃、语义抠图、连贯连接、节奏片头和分层片尾。26种默认版式与17款扩展共43款参与选版，机器检查重复次数、间隔和结构轮换。
 
-- 流程：SKILL.md、正片/SKILL.md。
-- 规范与默认轮换：正片/references/风格设计规范.md、版式目录.md。
-- 文案匹配和排版硬约束：正片/references/文案匹配机制.md、排版底层约束.md、设计说明.md；机器规则在正片/template/match_rules.json。检查：`npm run check:constraints`。背景亮度：`npm run luma`。
-- 视觉验收只看 `previews/v6.2/` 的官方中帧定格（X01 月供水位杯、X02 贷款弯道、X04 户型拆解、X05 楼栋剖面、X08 六边形步骤、X10 家庭配户型、片尾，以及关键镜中帧联系表）。上一版留在 `previews/v6.1/`。
-- 认可房产预览：outputs/mg-gallery-re10/；新版共享复核：outputs/freeze-v6/。
-- 本地交接与关键文件：定版交接_5.0_玻璃v6.md；校验与变更清单：定版记录/。
-- 模板目录：正片/template/。不推送GitHub、不Copy Mac、不自动外发；独立4.5及既有成片保持不变。
+![定版效果](previews/current/样张总览.jpg)
 
-## 历史联系表（2026-11-06 材质复核，不是当前验收样片）
+![全部MG](previews/current/全部MG总览.jpg)
 
-下面三张是 `previews/v6/` 里的旧联系表，只作历史资料。当前画面以 `previews/v6.2/` 为准。
+安装入口为本目录 `SKILL.md`，自然语言调用“小滕视频风格模板5.0”。Codex安装：`$skill-installer 从 pensongchs/xiaoteng-video-style-template-5.0 安装根目录Skill`。已安装者需更新本目录全部文件，不能只覆盖SKILL.md。
 
-![默认26种版式](previews/v6/default_26_contact.jpg)
-![房产9套MG](previews/v6/estate_9_contact.jpg)
-![共享核心](previews/v6/shared_core_contact.jpg)
+- [出片标准](references/出片标准.md)
+- [安装与运行](references/安装与运行.md)
+- [版式目录](正片/references/版式目录.md)
+- [MG选用规则](正片/references/文案匹配机制.md)
+- [预览与基准](previews/current/README.md)
 
-早期成片截图见 `previews/5.0成片/`。
+源码与少量压缩样张随包；不打包完整成片、原片、模型、node_modules、运行缓存和字体文件。字体与示例媒体按固定提交和SHA256按需下载；用户未提供视频时AI联网寻找高清实景；图片优先AI生成，不能生图时AI联网找高清图片。依赖按锁文件安装，不自动升级。新电脑先实际渲染样例并与预览对照。

@@ -1,74 +1,50 @@
 {
   "media/gen/yl_lowdensity.jpg": {
-    "luma": null,
-    "p90": null
+    "luma": 0.255,
+    "p90": 0.651
   },
   "media/gen/yl_dark.jpg": {
-    "luma": null,
-    "p90": null
+    "luma": 0.035,
+    "p90": 0.107
   },
   "media/gen/west_sun.jpg": {
-    "luma": null,
-    "p90": null
+    "luma": 0.203,
+    "p90": 0.609
   },
   "media/gen/yl_roof.jpg": {
-    "luma": null,
-    "p90": null
+    "luma": 0.196,
+    "p90": 0.337
   },
   "media/gen/clean_complex.jpg": {
-    "luma": null,
-    "p90": null
+    "luma": 0.186,
+    "p90": 0.485
   },
   "media/gen/yl_terrace.jpg": {
-    "luma": null,
-    "p90": null
+    "luma": 0.321,
+    "p90": 0.69
   },
   "media/gen/water_stain.jpg": {
-    "luma": null,
-    "p90": null
+    "luma": 0.285,
+    "p90": 0.453
   },
   "media/gen/yl_inspect.jpg": {
-    "luma": null,
-    "p90": null
+    "luma": 0.325,
+    "p90": 0.684
   },
   "media/gen/main_road.jpg": {
-    "luma": null,
-    "p90": null
+    "luma": 0.256,
+    "p90": 0.727
   },
   "media/gen/outro_windows.jpg": {
-    "luma": null,
-    "p90": null
-  },
-  "media/stock/mixkit_guangzhou_lights.mp4": {
-    "luma": 0.059,
-    "p90": 0.164
-  },
-  "media/gen/hidden_costs.jpg": {
-    "luma": null,
-    "p90": null
-  },
-  "media/gen/renovation.jpg": {
-    "luma": null,
-    "p90": null
-  },
-  "media/stock/mixkit_city_night_aerial_river.mp4": {
-    "luma": 0.004,
-    "p90": 0.005
-  },
-  "media/stock/mixkit_skyscraper_panorama.mp4": {
-    "luma": 0.008,
-    "p90": 0.013
-  },
-  "media/gen/dust_site.jpg": {
-    "luma": null,
-    "p90": null
+    "luma": 0.016,
+    "p90": 0.028
   },
   "media/gen/waterfront_dusk.jpg": {
-    "luma": null,
-    "p90": null
+    "luma": 0.117,
+    "p90": 0.292
   },
   "media/gen/interior_warm.jpg": {
-    "luma": null,
-    "p90": null
+    "luma": 0.083,
+    "p90": 0.237
   }
 }

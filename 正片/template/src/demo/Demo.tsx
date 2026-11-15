@@ -1,4 +1,6 @@
 import React from 'react';
+import {Opening} from '../opening/Opening';
+import {openingConfig} from '../opening/openingConfig';
 import {AbsoluteFill, Sequence, Audio, staticFile, getInputProps, useCurrentFrame} from 'remotion';
 import {Fonts, ClipRateCtx} from '../style/components';
 import {ShotView} from '../style/archetypes';
@@ -26,6 +28,7 @@ const rates = (s: any, needFrames: number) => {
 export const Demo: React.FC = () => {
   const ip = (getInputProps() as any) ?? {};
   const frame = useCurrentFrame();
+  const sfxSrc=(openingConfig as typeof openingConfig&{sfxSrc?:string}).sfxSrc;
   const items = TIMELINE.items;
   const opts: SubOpts = {
     show: ip.subs ?? SUBTITLE.show,
@@ -46,8 +49,10 @@ export const Demo: React.FC = () => {
         </ClipRateCtx.Provider>
       </Sequence>;
     })}
+    {openingConfig.enabled&&<Sequence from={0} durationInFrames={Math.round(openingConfig.durationInFrames/openingConfig.fps*30)}><Opening/></Sequence>}
     <AbsoluteFill style={{zIndex: 100, pointerEvents: 'none'}}><Subtitles ep={EPISODE} opts={opts} /></AbsoluteFill>
-    {!ip.check && <Audio src={staticFile(EPISODE.audio)} />}
+    {!ip.check&&sfxSrc&&<Audio src={staticFile(sfxSrc)}/>}
+    {!ip.check && !(EPISODE as any).previewOnly && <Audio src={staticFile(EPISODE.audio)} />}
   </AbsoluteFill>;
 };
 export {rates as clipRates};

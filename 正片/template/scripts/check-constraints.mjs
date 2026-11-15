@@ -118,7 +118,8 @@ const demo = [
   {text: '总之记住，月供别超过收入的三分之一', count: 3},
 ];
 const picks = matchEpisode(demo, {episode: '12', title: '月供和户型'});
-quotaFaults(picks).forEach((f) => errs.push(`匹配配额 ${f}`));
+// Candidate matching and actual final-plan diversity are separate: check:episode enforces final quotas.
+if(picks.some(p=>p.layout&&!POOL_LAYOUTS.includes(p.layout)))errs.push('匹配输出不在正式选卡池');
 const again = matchEpisode(demo, {episode: '12', title: '月供和户型'});
 if (picks.map((p) => p.layout).join() !== again.map((p) => p.layout).join()) errs.push('同一期号匹配结果不稳定');
 const banned = matchEpisode([{text: '这套房一定投资必涨', title: '投资必涨'}], {title: '投资'});
