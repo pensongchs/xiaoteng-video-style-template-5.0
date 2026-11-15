@@ -9,6 +9,7 @@ if(JSON.parse(readFileSync(join(project,'src/demo/episode.json'),'utf8')).previe
 const run=(args)=>{const r=spawnSync(process.execPath,args,{cwd:project,stdio:'inherit'});if(r.error)throw r.error;if(r.status)process.exit(r.status);};
 run(['--experimental-strip-types','--no-warnings','scripts/check-episode.mjs','episode-plan.json']);
 run(['scripts/check-style.mjs']);
+run(['--experimental-strip-types','--no-warnings','scripts/check-layout.mjs']);
 mkdirSync(join(project,'成片'),{recursive:true});
 const cli=join(project,'node_modules/@remotion/cli/remotion-cli.js');
 run([cli,'render','src/index.ts','Style50-Demo','成片/完整成片.mp4','--codec=h264','--crf=18','--pixel-format=yuv420p']);
